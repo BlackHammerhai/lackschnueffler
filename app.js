@@ -3,6 +3,7 @@ const money = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR
 const euros = (cents) => money.format(cents / 100);
 const cart = new Map();
 let catalog;
+let statusTimer;
 
 const decode = (value) => Uint8Array.fromBase64
   ? Uint8Array.fromBase64(value, { alphabet: "base64url" })
@@ -84,6 +85,7 @@ function renderProducts(category) {
   const products = catalog.products.filter((product) => category === "Alle" || product.category === category);
   const items = products.map((product) => {
     const card = el("product-template").content.cloneNode(true);
+    card.querySelector("article").dataset.product = product.id;
     card.querySelector("img").src = product.image;
     card.querySelector("h3").textContent = product.name;
     card.querySelector("p").textContent = product.description;
@@ -110,7 +112,17 @@ function addItem(product) {
   else cart.set(product.id, { ...product, quantity: 1 });
   el("cart-result").textContent = "";
   updateCount();
-  el("shop-status").textContent = product.name + " im Warenkorb. Artikel gesamt " + el("cart-count").textContent + ".";
+  const status = el("shop-status");
+  status.textContent = product.name + " im Warenkorb. Artikel gesamt " + el("cart-count").textContent + ".";
+  status.classList.add("visible");
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => status.classList.remove("visible"), 3200);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el("cart-count").animate(
+      [{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }],
+      { duration: 360, easing: "ease-out" },
+    );
+  }
 }
 
 function openCanvas(product) {
@@ -201,6 +213,8 @@ function updateCartSummary(total) {
 
 function lockShop() {
   catalog = undefined;
+  clearTimeout(statusTimer);
+  el("shop-status").classList.remove("visible");
   cart.clear();
   updateCount();
   for (const id of ["cart", "custom"]) el(id).close();

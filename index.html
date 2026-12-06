@@ -19,19 +19,20 @@
         <button id="open-cart" class="nav-button">Warenkorb <span id="cart-count">0</span></button>
         <button id="lock" class="nav-button mute">Abmelden</button>
       </nav>
+      <span class="site-label">Schulprojekt · Shop-Demo</span>
     </div>
   </header>
 
   <main>
     <section class="frame gate" id="gate">
-      <img class="gate-image" src="./einladung.webp" alt="">
+      <img class="gate-image" src="./einladung-v2.webp" alt="">
       <div class="gate-panel">
         <form id="unlock-form">
           <h1>Zugang zum Shop</h1>
           <label for="invite">Einladungscode</label>
           <input id="invite" type="password" autocomplete="off" spellcheck="false" maxlength="64" required aria-describedby="unlock-message">
           <p class="form-message" id="unlock-message" role="status"></p>
-          <button class="primary" type="submit">Shop öffnen</button>
+          <button class="primary action-arrow" type="submit">Shop öffnen<span aria-hidden="true">→</span></button>
           <noscript><p>Für die Entschlüsselung des Shops muss JavaScript aktiviert sein.</p></noscript>
         </form>
       </div>
@@ -41,8 +42,8 @@
       <div class="hero">
         <div class="frame hero-inner">
           <div class="hero-copy">
-            <h1 id="shop-title" tabindex="-1">Farbe für<br>deine Ideen.</h1>
-            <a class="primary" href="#sortiment">Zum Sortiment</a>
+            <h1 id="shop-title" tabindex="-1">Farbe für<br><em>deine Ideen.</em></h1>
+            <a class="primary action-arrow" href="#sortiment">Zum Sortiment<span aria-hidden="true">→</span></a>
           </div>
           <img id="hero-image" alt="">
         </div>
@@ -53,7 +54,7 @@
           <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
         </div>
         <div id="products" class="products"></div>
-        <p id="shop-status" class="visually-hidden" role="status"></p>
+        <div id="shop-status" class="shop-status" role="status"></div>
       </section>
     </section>
   </main>
@@ -100,7 +101,7 @@
 
   <template id="product-template">
     <article class="product">
-      <img alt="">
+      <div class="product-media"><img alt=""></div>
       <div class="product-body">
         <div class="product-heading"><h3></h3><span class="price"></span></div>
         <p></p>
