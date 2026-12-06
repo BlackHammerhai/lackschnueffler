@@ -5,40 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-VeAdM3PawZd3JbUWMXhjArDGcR0aske5E2muUdu2ABUCY5j67ghFYSk5j1hS3YoV'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-sJGjgp1qrzc9rlu3Eg5G2vdpAscXWO/6J81h6Su3IkG8bqO4wF/HTVh3eSYcuJZm'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
-  <link rel="stylesheet" href="./style.1d8417b9f13f1b1d.css" integrity="sha384-HYQXufE/Gx2AMg3kRgoogKYWp6EY4SYEB5ExWzIA7zPeRa1dKEAwBoyn4W2u/oEb">
-  <script type="module" src="./app.55e01d3373dac197.js" integrity="sha384-VeAdM3PawZd3JbUWMXhjArDGcR0aske5E2muUdu2ABUCY5j67ghFYSk5j1hS3YoV"></script>
+  <link rel="stylesheet" href="./style.aacfd6751dd260e2.css" integrity="sha384-qs/WdR3SYOKzn7xySHHeYEc7T4L2FZ7Bgxpf0TBq87c5v/R0q5s3r/IyfFW0+zGG">
+  <script type="module" src="./app.b091a3829d6aaf37.js" integrity="sha384-sJGjgp1qrzc9rlu3Eg5G2vdpAscXWO/6J81h6Su3IkG8bqO4wF/HTVh3eSYcuJZm"></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="frame bar">
-      <img class="wordmark" src="./lackschnueffler-logo.webp" width="400" height="244" alt="Lackschnüffler">
-      <nav id="navigation" aria-label="Shop" hidden>
-        <a href="#sortiment" id="nav-catalog">Sortiment</a>
-        <a href="#sortiment" id="nav-canvas">Leinwände</a>
-        <button id="open-cart" class="nav-button">Warenkorb <span id="cart-count">0</span></button>
-        <button id="lock" class="nav-button mute">Abmelden</button>
-      </nav>
-      <span class="site-label">Schulprojekt · Shop-Demo</span>
+  <header class="site-header frame">
+    <a class="brand" id="brand-home" href="#" aria-label="Lackschnüffler – Startseite">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Lackschnüffler</span>
+    </a>
+    <nav id="navigation" aria-label="Shop" hidden>
+      <a href="#sortiment" id="nav-catalog">Sortiment</a>
+      <a href="#sortiment" id="nav-canvas">Leinwände</a>
+    </nav>
+    <div class="header-tools">
+      <button id="theme-toggle" class="theme-toggle" type="button" role="switch" title="Helles oder dunkles Design wechseln" aria-label="Dunkles Design" aria-checked="false" disabled>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>
+        <span class="theme-track" aria-hidden="true"></span>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
+      </button>
+      <div id="account-tools" class="account-tools" hidden>
+        <a id="open-cart" class="bag-link" href="#warenkorb" aria-label="Warenkorb, 0 Artikel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+          <span id="cart-count" aria-hidden="true">0</span>
+        </a>
+        <button id="lock" class="line-button" type="button">Abmelden</button>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="frame gate" id="gate">
-      <img class="gate-image" src="./spruehdosen-foto.webp" alt="">
-      <div class="gate-panel">
+      <div class="gate-copy">
+        <h1>Zugang zum Shop</h1>
         <form id="unlock-form">
-          <h1>Zugang zum Shop</h1>
           <fieldset id="unlock-fields" disabled>
             <label for="invite">Einladungscode</label>
             <input id="invite" type="password" autocomplete="off" spellcheck="false" maxlength="64" required aria-describedby="unlock-message">
             <p class="form-message" id="unlock-message" role="status"></p>
-            <button class="primary action-arrow" type="submit">Shop öffnen<span aria-hidden="true">→</span></button>
+            <button class="primary arrow-action" type="submit">Shop öffnen<span aria-hidden="true">→</span></button>
           </fieldset>
           <noscript><p>Für die Entschlüsselung des Shops muss JavaScript aktiviert sein.</p></noscript>
         </form>
       </div>
+      <img class="gate-image" src="./spruehdosen-foto.webp" alt="">
     </section>
 
     <section id="frame-notice" class="frame frame-notice" hidden>
@@ -46,79 +58,159 @@
       <p>Der Shop ist in eingebetteten Fenstern gesperrt.</p>
     </section>
 
-    <section id="shop" hidden>
-      <div class="hero">
-        <div class="frame hero-inner">
+    <div id="shop" hidden>
+      <div id="storefront">
+        <section class="frame hero" aria-labelledby="shop-title">
           <div class="hero-copy">
-            <h1 id="shop-title" tabindex="-1">Farbe für<br><em>deine Ideen.</em></h1>
-            <a class="primary action-arrow" href="#sortiment">Zum Sortiment<span aria-hidden="true">→</span></a>
+            <h1 id="shop-title" tabindex="-1">Farbe für<br>deine Ideen.</h1>
+            <a class="primary arrow-action" href="#sortiment">Zum Sortiment<span aria-hidden="true">→</span></a>
           </div>
           <img id="hero-image" alt="">
-        </div>
+        </section>
+        <section id="sortiment" class="frame catalog" aria-labelledby="catalog-title">
+          <header class="catalog-header">
+            <h2 id="catalog-title" tabindex="-1">Sortiment</h2>
+            <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
+          </header>
+          <div id="products" class="products"></div>
+        </section>
       </div>
-      <section id="sortiment" class="frame catalog" aria-labelledby="catalog-title">
-        <div class="catalog-header">
-          <h2 id="catalog-title">Sortiment</h2>
-          <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
+
+      <section id="detail-view" class="frame view" aria-labelledby="detail-title" hidden>
+        <div class="breadcrumbs"><a href="#sortiment">Sortiment</a><span aria-hidden="true">/</span><span id="detail-crumb"></span></div>
+        <div class="detail-grid">
+          <div id="detail-media" class="detail-media">
+            <img id="detail-image" alt="">
+            <div class="canvas-mark" aria-hidden="true"></div>
+          </div>
+          <div class="detail-copy">
+            <p class="item-category" id="detail-category"></p>
+            <h1 id="detail-title" tabindex="-1"></h1>
+            <p id="detail-price" class="detail-price"></p>
+            <p id="detail-description" class="detail-description"></p>
+            <form id="detail-form">
+              <fieldset id="canvas-options" class="canvas-options" hidden>
+                <div><label for="canvas-size">Format</label><select id="canvas-size"></select></div>
+                <div><label for="canvas-motif">Motiv</label><select id="canvas-motif"><option>Abstrakt</option><option>Lettering</option><option>Geometrisch</option></select></div>
+                <div><label for="canvas-color">Farbwelt</label><select id="canvas-color"><option>Kräftig und bunt</option><option>Schwarz und Weiß</option><option>Warme Farben</option></select></div>
+              </fieldset>
+              <div class="purchase-controls">
+                <div class="stepper" role="group" aria-label="Menge">
+                  <button type="button" id="detail-minus" aria-label="Menge verringern">−</button>
+                  <output id="detail-quantity">1</output>
+                  <button type="button" id="detail-plus" aria-label="Menge erhöhen">+</button>
+                </div>
+                <button class="primary arrow-action" type="submit">In den Warenkorb<span aria-hidden="true">→</span></button>
+              </div>
+            </form>
+            <p class="demo-note">Beispielpreis für die Schulprojekt-Demo.</p>
+          </div>
         </div>
-        <p class="catalog-note">Beispielpreise für die Schulprojekt-Demo.</p>
-        <div id="products" class="products"></div>
-        <div id="shop-status" class="shop-status" role="status"></div>
       </section>
-    </section>
+
+      <section id="cart-view" class="frame view" aria-labelledby="cart-title" hidden>
+        <div class="breadcrumbs"><a href="#sortiment">← Weiter einkaufen</a></div>
+        <h1 id="cart-title" tabindex="-1">Warenkorb</h1>
+        <div id="cart-empty" class="empty-state" hidden>
+          <p>Dein Warenkorb ist leer.</p>
+          <a class="primary arrow-action" href="#sortiment">Zum Sortiment<span aria-hidden="true">→</span></a>
+        </div>
+        <div id="cart-grid" class="checkout-grid" hidden>
+          <ul id="cart-items" class="order-list" aria-label="Artikel im Warenkorb"></ul>
+          <aside class="summary" aria-labelledby="summary-title">
+            <h2 id="summary-title">Bestellübersicht</h2>
+            <dl class="summary-totals">
+              <div><dt>Zwischensumme</dt><dd id="cart-subtotal"></dd></div>
+              <div><dt>Versand</dt><dd>Entfällt</dd></div>
+              <div class="summary-total"><dt>Gesamt (Demo)</dt><dd id="cart-total" aria-live="polite"></dd></div>
+            </dl>
+            <a class="primary arrow-action" href="#bestelluebersicht">Weiter zur Bestellübersicht<span aria-hidden="true">→</span></a>
+          </aside>
+        </div>
+      </section>
+
+      <section id="review-view" class="frame view" aria-labelledby="review-title" hidden>
+        <div class="breadcrumbs"><a href="#warenkorb">← Zurück zum Warenkorb</a></div>
+        <h1 id="review-title" tabindex="-1">Testbestellung</h1>
+        <div class="checkout-grid">
+          <ul id="review-items" class="order-list" aria-label="Artikel in der Testbestellung"></ul>
+          <aside class="summary" aria-labelledby="review-summary-title">
+            <h2 id="review-summary-title">Bestellübersicht</h2>
+            <dl class="summary-totals">
+              <div><dt>Zwischensumme</dt><dd id="review-subtotal"></dd></div>
+              <div><dt>Versand</dt><dd>Entfällt</dd></div>
+              <div class="summary-total"><dt>Gesamt (Demo)</dt><dd id="review-total"></dd></div>
+            </dl>
+          </aside>
+        </div>
+        <div class="review-action">
+          <button class="primary arrow-action" type="button" id="complete-order">Testbestellung abschließen<span aria-hidden="true">→</span></button>
+          <p>Dies ist eine Demo-Bestellung. Es fallen keine Kosten an und es wird nichts versendet.</p>
+        </div>
+      </section>
+
+      <section id="success-view" class="frame view" aria-labelledby="success-title" hidden>
+        <div class="success-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          <h1 id="success-title" tabindex="-1">Testbestellung abgeschlossen</h1>
+          <p id="success-summary"></p>
+          <p>Es wurde keine Bestellung übermittelt.</p>
+          <a class="primary arrow-action" href="#sortiment">Zurück zum Sortiment<span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <aside id="cart-notice" class="cart-notice" hidden>
+        <p id="shop-status" role="status"></p>
+        <a href="#warenkorb">Warenkorb öffnen <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>
   </main>
 
   <footer class="frame footer">
-    <button id="open-info" class="nav-button mute">Über diese Demo</button>
+    <button id="open-info" class="line-button" type="button">Über diese Demo</button>
     <span>Schulprojekt · Shop-Demo</span>
   </footer>
 
-  <dialog id="cart" aria-labelledby="cart-title">
-    <header class="dialog-header"><h2 id="cart-title">Warenkorb</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
-    <div id="cart-items"></div>
-    <p id="cart-result" role="status"></p>
-    <div id="cart-summary" hidden>
-      <p class="total"><strong>Gesamt (Demo)</strong><strong id="cart-total"></strong></p>
-      <p class="mute">Die Bestellung wird nur simuliert. Es fallen keine Kosten an.</p>
-      <button id="checkout" class="primary">Testbestellung abschließen</button>
-    </div>
-  </dialog>
-
-  <dialog id="custom" aria-labelledby="custom-title">
-    <header class="dialog-header"><h2 id="custom-title">Wunschleinwand</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
-    <form id="canvas-form">
-      <label for="canvas-size">Format</label>
-      <select id="canvas-size" required></select>
-      <label for="canvas-motif">Motiv</label>
-      <select id="canvas-motif">
-        <option>Abstrakt</option><option>Lettering</option><option>Geometrisch</option>
-      </select>
-      <label for="canvas-color">Farbwelt</label>
-      <select id="canvas-color">
-        <option>Kräftig und bunt</option><option>Schwarz und Weiß</option><option>Warme Farben</option>
-      </select>
-      <button class="primary" type="submit">In den Warenkorb</button>
-    </form>
-  </dialog>
-
   <dialog id="info" aria-labelledby="info-title">
-    <header class="dialog-header"><h2 id="info-title">Über diese Demo</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
+    <header class="dialog-header">
+      <h2 id="info-title">Über diese Demo</h2>
+      <form method="dialog"><button class="icon-button" aria-label="Schließen">×</button></form>
+    </header>
     <p>Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.</p>
-    <p>Die Markenprodukte und Preise dienen als Sortimentsbeispiele für den Unterricht. Die Bildquellen stehen bei den Artikeln. Hier entstehen keine Verträge, Zahlungen oder Lieferungen.</p>
-    <p>Der Browser entschlüsselt den Katalog lokal. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb wird nur im aktuellen Tab gehalten.</p>
-    <p class="photo-credit"><a href="https://unsplash.com/photos/yellow-and-black-spray-can-Y436lpwpxQs" target="_blank" rel="noopener noreferrer">Sprühdosenfoto von cmophoto.net</a> · <a href="https://unsplash.com/license" target="_blank" rel="noopener noreferrer">Unsplash-Lizenz</a></p>
+    <p>Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb wird nur im aktuellen Tab gehalten.</p>
+    <details>
+      <summary>Bildnachweise</summary>
+      <p><a href="https://unsplash.com/photos/yellow-and-black-spray-can-Y436lpwpxQs" target="_blank" rel="noopener noreferrer">Sprühdosenfoto von cmophoto.net</a> · <a href="https://unsplash.com/license" target="_blank" rel="noopener noreferrer">Unsplash-Lizenz</a></p>
+      <ul id="photo-credits"></ul>
+    </details>
   </dialog>
 
   <template id="product-template">
     <article class="product">
-      <div class="product-media" hidden><img alt="" decoding="async" loading="lazy"></div>
-      <div class="product-body">
-        <div class="product-heading"><h3></h3><span class="price"></span></div>
-        <p></p>
-        <a class="photo-source" target="_blank" rel="noopener noreferrer" hidden></a>
-        <button class="outline"></button>
-      </div>
+      <a class="product-link">
+        <div class="product-media"><img alt="" decoding="async" loading="lazy" hidden><div class="canvas-mark" aria-hidden="true"></div></div>
+        <div class="product-body">
+          <h3></h3>
+          <div class="card-bottom"><span class="price"></span><span class="card-arrow" aria-hidden="true">→</span></div>
+        </div>
+      </a>
     </article>
+  </template>
+
+  <template id="order-item-template">
+    <li class="order-item">
+      <div class="order-media"><img alt="" hidden><div class="canvas-mark" aria-hidden="true"></div></div>
+      <div class="order-copy">
+        <a class="order-product"></a>
+        <p class="order-variant"></p>
+        <p class="order-unit"></p>
+        <div class="row-controls"></div>
+      </div>
+      <div class="order-actions">
+        <strong class="row-total"></strong>
+        <button class="remove-item icon-button" type="button" hidden>×</button>
+      </div>
+    </li>
   </template>
 </body>
 </html>
