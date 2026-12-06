@@ -4,15 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-VeAdM3PawZd3JbUWMXhjArDGcR0aske5E2muUdu2ABUCY5j67ghFYSk5j1hS3YoV'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./style.1d8417b9f13f1b1d.css" integrity="sha384-HYQXufE/Gx2AMg3kRgoogKYWp6EY4SYEB5ExWzIA7zPeRa1dKEAwBoyn4W2u/oEb">
+  <script type="module" src="./app.55e01d3373dac197.js" integrity="sha384-VeAdM3PawZd3JbUWMXhjArDGcR0aske5E2muUdu2ABUCY5j67ghFYSk5j1hS3YoV"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="frame bar">
-      <span class="wordmark">Lackschnüffler<span>.</span></span>
+      <img class="wordmark" src="./lackschnueffler-logo.webp" width="400" height="244" alt="Lackschnüffler">
       <nav id="navigation" aria-label="Shop" hidden>
         <a href="#sortiment" id="nav-catalog">Sortiment</a>
         <a href="#sortiment" id="nav-canvas">Leinwände</a>
@@ -25,17 +26,24 @@
 
   <main>
     <section class="frame gate" id="gate">
-      <img class="gate-image" src="./einladung-v2.webp" alt="">
+      <img class="gate-image" src="./spruehdosen-foto.webp" alt="">
       <div class="gate-panel">
         <form id="unlock-form">
           <h1>Zugang zum Shop</h1>
-          <label for="invite">Einladungscode</label>
-          <input id="invite" type="password" autocomplete="off" spellcheck="false" maxlength="64" required aria-describedby="unlock-message">
-          <p class="form-message" id="unlock-message" role="status"></p>
-          <button class="primary action-arrow" type="submit">Shop öffnen<span aria-hidden="true">→</span></button>
+          <fieldset id="unlock-fields" disabled>
+            <label for="invite">Einladungscode</label>
+            <input id="invite" type="password" autocomplete="off" spellcheck="false" maxlength="64" required aria-describedby="unlock-message">
+            <p class="form-message" id="unlock-message" role="status"></p>
+            <button class="primary action-arrow" type="submit">Shop öffnen<span aria-hidden="true">→</span></button>
+          </fieldset>
           <noscript><p>Für die Entschlüsselung des Shops muss JavaScript aktiviert sein.</p></noscript>
         </form>
       </div>
+    </section>
+
+    <section id="frame-notice" class="frame frame-notice" hidden>
+      <h1>Shop direkt öffnen</h1>
+      <p>Der Shop ist in eingebetteten Fenstern gesperrt.</p>
     </section>
 
     <section id="shop" hidden>
@@ -53,6 +61,7 @@
           <h2 id="catalog-title">Sortiment</h2>
           <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
         </div>
+        <p class="catalog-note">Beispielpreise für die Schulprojekt-Demo.</p>
         <div id="products" class="products"></div>
         <div id="shop-status" class="shop-status" role="status"></div>
       </section>
@@ -95,16 +104,18 @@
   <dialog id="info" aria-labelledby="info-title">
     <header class="dialog-header"><h2 id="info-title">Über diese Demo</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
     <p>Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.</p>
-    <p>Produkte und Preise sind Beispiele. Hier entstehen keine Verträge, Zahlungen oder Lieferungen.</p>
+    <p>Die Markenprodukte und Preise dienen als Sortimentsbeispiele für den Unterricht. Die Bildquellen stehen bei den Artikeln. Hier entstehen keine Verträge, Zahlungen oder Lieferungen.</p>
     <p>Der Browser entschlüsselt den Katalog lokal. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb wird nur im aktuellen Tab gehalten.</p>
+    <p class="photo-credit"><a href="https://unsplash.com/photos/yellow-and-black-spray-can-Y436lpwpxQs" target="_blank" rel="noopener noreferrer">Sprühdosenfoto von cmophoto.net</a> · <a href="https://unsplash.com/license" target="_blank" rel="noopener noreferrer">Unsplash-Lizenz</a></p>
   </dialog>
 
   <template id="product-template">
     <article class="product">
-      <div class="product-media"><img alt=""></div>
+      <div class="product-media" hidden><img alt="" decoding="async" loading="lazy"></div>
       <div class="product-body">
         <div class="product-heading"><h3></h3><span class="price"></span></div>
         <p></p>
+        <a class="photo-source" target="_blank" rel="noopener noreferrer" hidden></a>
         <button class="outline"></button>
       </div>
     </article>

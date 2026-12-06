@@ -15,10 +15,11 @@ async function decrypt(keyBytes, box) {
   return crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(box.iv) }, key, decode(box.data));
 }
 
-el("unlock-form").addEventListener("submit", async (event) => {
+async function unlockShop(event) {
   event.preventDefault();
   const field = el("invite");
   const button = event.currentTarget.querySelector("button");
+  if (button.disabled) return;
   const status = el("unlock-message");
   const value = field.value.trim();
   status.textContent = "";
@@ -38,7 +39,7 @@ el("unlock-form").addEventListener("submit", async (event) => {
   try {
     const code = decode(value);
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", code));
-    const response = await fetch("./katalog.json", { cache: "no-store" });
+    const response = await fetch("./katalog.json", { cache: "no-store", credentials: "omit", redirect: "error" });
     if (!response.ok) throw new Error("Katalogdatei fehlt");
     const payload = await response.json();
     if (payload.version !== 1) throw new Error("Katalogversion unbekannt");
@@ -58,7 +59,7 @@ el("unlock-form").addEventListener("submit", async (event) => {
   } finally {
     button.disabled = false;
   }
-});
+}
 
 function showShop(contents) {
   catalog = contents;
@@ -85,8 +86,19 @@ function renderProducts(category) {
   const products = catalog.products.filter((product) => category === "Alle" || product.category === category);
   const items = products.map((product) => {
     const card = el("product-template").content.cloneNode(true);
-    card.querySelector("article").dataset.product = product.id;
-    card.querySelector("img").src = product.image;
+    if (product.image?.startsWith("data:image/webp;base64,")) {
+      card.querySelector("img").src = product.image;
+      card.querySelector(".product-media").hidden = false;
+    }
+    if (product.sourceUrl && product.sourceName) {
+      const url = new URL(product.sourceUrl);
+      if (url.protocol === "https:") {
+        const source = card.querySelector(".photo-source");
+        source.href = url.href;
+        source.textContent = (product.image ? "Foto: " : "Produktfotos: ") + product.sourceName;
+        source.hidden = false;
+      }
+    }
     card.querySelector("h3").textContent = product.name;
     card.querySelector("p").textContent = product.description;
     const price = card.querySelector(".price");
@@ -212,6 +224,7 @@ function updateCartSummary(total) {
 }
 
 function lockShop() {
+  el("invite").value = "";
   catalog = undefined;
   clearTimeout(statusTimer);
   el("shop-status").classList.remove("visible");
@@ -230,22 +243,31 @@ function lockShop() {
   el("invite").focus();
 }
 
-el("nav-catalog").addEventListener("click", () => renderProducts("Alle"));
-el("nav-canvas").addEventListener("click", () => renderProducts("Leinwände"));
-el("open-cart").addEventListener("click", () => {
-  clearTimeout(statusTimer);
-  el("shop-status").classList.remove("visible");
-  renderCart();
-  el("cart").showModal();
-});
-el("checkout").addEventListener("click", () => {
-  cart.clear();
-  el("cart-result").textContent = "Testbestellung abgeschlossen. Es wurde keine Bestellung übermittelt.";
-  renderCart();
-  el("cart").querySelector(".close").focus();
-});
-el("open-info").addEventListener("click", () => el("info").showModal());
-el("lock").addEventListener("click", lockShop);
-window.addEventListener("pageshow", (event) => {
-  if (event.persisted && catalog) lockShop();
-});
+if (window.top === window.self) {
+  el("unlock-form").addEventListener("submit", unlockShop);
+  el("unlock-fields").disabled = false;
+  el("nav-catalog").addEventListener("click", () => renderProducts("Alle"));
+  el("nav-canvas").addEventListener("click", () => renderProducts("Leinwände"));
+  el("open-cart").addEventListener("click", () => {
+    clearTimeout(statusTimer);
+    el("shop-status").classList.remove("visible");
+    renderCart();
+    el("cart").showModal();
+  });
+  el("checkout").addEventListener("click", () => {
+    cart.clear();
+    el("cart-result").textContent = "Testbestellung abgeschlossen. Es wurde keine Bestellung übermittelt.";
+    renderCart();
+    el("cart").querySelector(".close").focus();
+  });
+  el("open-info").addEventListener("click", () => el("info").showModal());
+  el("lock").addEventListener("click", lockShop);
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    el("invite").value = "";
+    if (catalog) lockShop();
+  });
+} else {
+  el("gate").hidden = true;
+  el("frame-notice").hidden = false;
+}
