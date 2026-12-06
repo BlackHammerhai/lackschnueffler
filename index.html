@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-IUhbid0u9BT1zqBZr7yzjpbiBj26IexwL/M9w/+TbuddbjTqrgN7yMPPd/XVcotr'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-Tkg/uJVDVWaQ2Xnd9W31inmq9GSTBF97JpLtkwzB/X1FdS2/lo49LUXGzoEuCgun'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.a746d9c9cd14f101.css" integrity="sha384-p0bZyc0U8QFyuoKcN2HufnOKmKQvenSRVSm2YsnVAasOWbVbzZ1b6A/JHJmx447x">
-  <script type="module" src="./app.21485b89dd2ef414.js" integrity="sha384-IUhbid0u9BT1zqBZr7yzjpbiBj26IexwL/M9w/+TbuddbjTqrgN7yMPPd/XVcotr"></script>
+  <link rel="stylesheet" href="./style.7f3f3dfde112225e.css" integrity="sha384-fz89/eESIl7g77RdPX5DzkOsf4bsAPTIgHBJo1ERCsciP7ex+Y8rtlc55dEiQVhX">
+  <script type="module" src="./app.4e483fb895435566.js" integrity="sha384-Tkg/uJVDVWaQ2Xnd9W31inmq9GSTBF97JpLtkwzB/X1FdS2/lo49LUXGzoEuCgun"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -19,7 +19,7 @@
     </a>
     <nav id="navigation" aria-label="Shop" hidden>
       <a href="#sortiment" id="nav-catalog">Sortiment</a>
-      <a href="#sortiment" id="nav-canvas">Leinwände</a>
+      <a href="#produkt/leinwand" id="nav-canvas">Leinwände</a>
     </nav>
     <select id="shop-language" class="language-select" aria-label="Sprache">
       <option value="de" lang="de">DE</option>
@@ -46,6 +46,7 @@
     <section class="frame gate" id="gate">
       <div class="gate-copy">
         <h1>Zugang zum Shop</h1>
+        <p class="gate-intro">Graffiti-Zubehör und Wunschleinwände im Schulshop entdecken.</p>
         <form id="unlock-form">
           <fieldset id="unlock-fields" disabled>
             <label for="invite">Einladungscode</label>
@@ -67,6 +68,7 @@
     </section>
 
     <div id="shop" hidden>
+      <p class="visually-hidden" id="cart-announcement" role="status"></p>
       <div id="storefront">
         <section class="frame hero" aria-labelledby="shop-title">
           <div class="hero-copy">
@@ -74,7 +76,7 @@
             <a class="primary arrow-action" href="#sortiment">Zum Sortiment<span aria-hidden="true">→</span></a>
           </div>
           <div class="hero-media">
-            <img id="hero-image" alt="">
+            <img src="./spruehdosen-foto.webp" alt="">
           </div>
         </section>
         <section id="sortiment" class="frame catalog" aria-labelledby="catalog-title">
@@ -119,31 +121,6 @@
               <p id="gallery-caption" class="gallery-caption" role="status"></p>
             </div>
           </div>
-          <section id="canvas-editor" class="canvas-editor" aria-label="Leinwand gestalten" hidden>
-            <div class="canvas-stage">
-              <canvas id="design-board" width="640" height="640" tabindex="0" aria-label="Motivvorschau" aria-describedby="canvas-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Delete">
-                Die grafische Vorschau ist in diesem Browser nicht verfügbar. Du kannst dein Motiv beschreiben.
-              </canvas>
-              <span id="canvas-empty">Ziehe Elemente auf die Leinwand oder füge sie unten hinzu.</span>
-            </div>
-            <div class="canvas-toolbar" aria-label="Elemente hinzufügen">
-              <input id="canvas-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-              <button id="canvas-upload" class="tool-button" type="button">Bild hinzufügen</button>
-              <button class="tool-button" type="button" data-shape="text" draggable="true"><span aria-hidden="true">T</span> Text</button>
-              <button class="tool-button" type="button" data-shape="circle" draggable="true"><span aria-hidden="true">○</span> Kreis</button>
-              <button class="tool-button" type="button" data-shape="square" draggable="true"><span aria-hidden="true">□</span> Quadrat</button>
-              <button class="tool-button" type="button" data-shape="star" draggable="true"><span aria-hidden="true">☆</span> Stern</button>
-            </div>
-            <div id="canvas-inspector" class="canvas-inspector" hidden>
-              <div><label for="canvas-layer">Element</label><select id="canvas-layer"></select></div>
-              <div id="canvas-lettering-field" hidden><label for="canvas-lettering">Beschriftung</label><input id="canvas-lettering" type="text" maxlength="36" autocomplete="off"></div>
-              <div id="canvas-object-color-field"><label for="canvas-object-color">Farbe</label><input id="canvas-object-color" type="color" value="#262626"></div>
-              <div><label for="canvas-object-size">Größe</label><input id="canvas-object-size" type="range" min="10" max="90" value="28"></div>
-              <button class="tool-button" id="canvas-remove" type="button">Entfernen</button>
-            </div>
-            <p class="canvas-help" id="canvas-help">Elemente ziehen oder mit den Pfeiltasten verschieben.</p>
-            <p class="canvas-message" id="canvas-message" role="status" hidden></p>
-          </section>
           <div class="detail-copy">
             <p class="item-category" id="detail-category"></p>
             <h1 id="detail-title" tabindex="-1"></h1>
@@ -171,12 +148,46 @@
                 <button class="primary arrow-action" type="submit">In den Warenkorb<span aria-hidden="true">→</span></button>
               </div>
             </form>
+            <div id="cart-notice" class="cart-notice" hidden>
+              <div id="cart-notice-media" class="cart-notice-media" aria-hidden="true" hidden>
+                <img alt="" hidden><div class="canvas-mark"></div>
+              </div>
+              <div class="cart-notice-copy">
+                <p id="shop-status"></p>
+                <a href="#warenkorb">Warenkorb öffnen <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
             <p class="demo-note">Beispielpreis für die Schulprojekt-Demo.</p>
             <section id="product-specs" class="product-specs" aria-labelledby="product-specs-title" hidden>
               <h2 id="product-specs-title">Produktdetails</h2>
               <dl id="spec-values"></dl>
             </section>
           </div>
+          <section id="canvas-editor" class="canvas-editor" aria-label="Leinwand gestalten" hidden>
+            <div class="canvas-stage">
+              <canvas id="design-board" width="640" height="640" tabindex="0" aria-label="Motivvorschau" aria-describedby="canvas-help">
+                Die grafische Vorschau ist in diesem Browser nicht verfügbar. Du kannst dein Motiv beschreiben.
+              </canvas>
+              <span id="canvas-empty">Ziehe Elemente auf die Leinwand oder füge sie unten hinzu.</span>
+            </div>
+            <div class="canvas-toolbar" aria-label="Elemente hinzufügen">
+              <input id="canvas-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              <button id="canvas-upload" class="tool-button" type="button">Bild hinzufügen</button>
+              <button class="tool-button" type="button" data-shape="text" draggable="true"><span aria-hidden="true">T</span> Text</button>
+              <button class="tool-button" type="button" data-shape="circle" draggable="true"><span aria-hidden="true">○</span> Kreis</button>
+              <button class="tool-button" type="button" data-shape="square" draggable="true"><span aria-hidden="true">□</span> Quadrat</button>
+              <button class="tool-button" type="button" data-shape="star" draggable="true"><span aria-hidden="true">☆</span> Stern</button>
+            </div>
+            <div id="canvas-inspector" class="canvas-inspector" hidden>
+              <div><label for="canvas-layer">Element</label><select id="canvas-layer"></select></div>
+              <div id="canvas-lettering-field" hidden><label for="canvas-lettering">Beschriftung</label><input id="canvas-lettering" type="text" maxlength="36" autocomplete="off" placeholder="Dein Text"></div>
+              <div id="canvas-object-color-field"><label for="canvas-object-color">Farbe</label><input id="canvas-object-color" type="color" value="#262626"></div>
+              <div><label for="canvas-object-size">Größe</label><input id="canvas-object-size" type="range" min="10" max="90" value="28"></div>
+              <button class="tool-button" id="canvas-remove" type="button">Entfernen</button>
+            </div>
+            <p class="canvas-help" id="canvas-help">Ziehe das gewählte Element oder verschiebe es mit den Pfeiltasten. Mit Umschalt geht es in größeren Schritten, mit Entf entfernst du es.</p>
+            <p class="canvas-message" id="canvas-message" role="status" hidden></p>
+          </section>
         </div>
       </section>
 
@@ -189,15 +200,16 @@
         </div>
         <div id="cart-grid" class="checkout-grid" hidden>
           <ul id="cart-items" class="order-list" aria-label="Artikel im Warenkorb"></ul>
-          <aside class="summary" aria-labelledby="summary-title">
-            <h2 id="summary-title">Bestellübersicht</h2>
+          <section class="summary" aria-labelledby="summary-title">
+            <h2 id="summary-title">Zusammenfassung</h2>
             <dl class="summary-totals">
               <div><dt>Zwischensumme</dt><dd id="cart-subtotal"></dd></div>
               <div><dt>Versand</dt><dd>Entfällt</dd></div>
               <div class="summary-total"><dt>Gesamt (Demo)</dt><dd id="cart-total" aria-live="polite"></dd></div>
             </dl>
+            <button type="button" class="line-button summary-info" data-open-info>Versand, Rückgabe und Kontakt</button>
             <a class="primary arrow-action" href="#bestelluebersicht">Weiter zur Bestellübersicht<span aria-hidden="true">→</span></a>
-          </aside>
+          </section>
         </div>
       </section>
 
@@ -206,14 +218,14 @@
         <h1 id="review-title" tabindex="-1">Testbestellung</h1>
         <div class="checkout-grid">
           <ul id="review-items" class="order-list" aria-label="Artikel in der Testbestellung"></ul>
-          <aside class="summary" aria-labelledby="review-summary-title">
+          <section class="summary" aria-labelledby="review-summary-title">
             <h2 id="review-summary-title">Bestellübersicht</h2>
             <dl class="summary-totals">
               <div><dt>Zwischensumme</dt><dd id="review-subtotal"></dd></div>
               <div><dt>Versand</dt><dd>Entfällt</dd></div>
               <div class="summary-total"><dt>Gesamt (Demo)</dt><dd id="review-total"></dd></div>
             </dl>
-          </aside>
+          </section>
         </div>
         <div class="review-action">
           <button class="primary arrow-action" type="button" id="complete-order">Testbestellung abschließen<span aria-hidden="true">→</span></button>
@@ -231,20 +243,11 @@
         </div>
       </section>
 
-      <aside id="cart-notice" class="cart-notice" hidden>
-        <div id="cart-notice-media" class="cart-notice-media" aria-hidden="true" hidden>
-          <img alt="" hidden><div class="canvas-mark"></div>
-        </div>
-        <div class="cart-notice-copy">
-          <p id="shop-status" role="status"></p>
-          <a href="#warenkorb">Warenkorb öffnen <span aria-hidden="true">→</span></a>
-        </div>
-      </aside>
     </div>
   </main>
 
   <footer class="frame footer">
-    <button id="open-info" class="line-button" type="button">Über diese Demo</button>
+    <button id="open-info" class="line-button" data-open-info type="button">Über diese Demo</button>
     <span>Schulprojekt · Shop-Demo</span>
   </footer>
 
@@ -254,7 +257,12 @@
       <form method="dialog"><button class="icon-button" aria-label="Schließen">×</button></form>
     </header>
     <p>Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.</p>
-    <p>Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb und deine Leinwandentwürfe bleiben im aktuellen Tab.</p>
+    <p>Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Beim Neuladen oder Abmelden werden Warenkorb und Entwürfe gelöscht. Nur Sprache und Design bleiben gespeichert.</p>
+    <details id="demo-service">
+      <summary>Versand, Rückgabe und Kontakt</summary>
+      <p>In der Demo gibt es keinen Versand und keine Rückgaben. In einem echten Shop würden Lieferzeit und Versandkosten vor dem Kauf angezeigt. Der Kundenservice wäre die Anlaufstelle für Rückfragen und Rückgaben.</p>
+      <p>Bei Fragen zur Demo wende dich im Unterricht an das Projektteam.</p>
+    </details>
     <details>
       <summary>Bildnachweise</summary>
       <p><a href="https://unsplash.com/photos/yellow-and-black-spray-can-Y436lpwpxQs" target="_blank" rel="noopener noreferrer">Sprühdosenfoto von cmophoto.net</a> · <a href="https://unsplash.com/license" target="_blank" rel="noopener noreferrer">Unsplash-Lizenz</a></p>

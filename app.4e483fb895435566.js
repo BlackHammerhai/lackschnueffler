@@ -13,6 +13,7 @@ const translations = {
   "Dunkles Design": ["Dark theme", "Thème sombre"],
   "Abmelden": ["Sign out", "Se déconnecter"],
   "Zugang zum Shop": ["Access the shop", "Accéder à la boutique"],
+  "Graffiti-Zubehör und Wunschleinwände im Schulshop entdecken.": ["Explore graffiti supplies and custom canvases in our school shop.", "Découvrez le matériel de graffiti et les toiles personnalisées de notre boutique scolaire."],
   "Einladungscode": ["Invitation code", "Code d’invitation"],
   "Shop öffnen": ["Open shop", "Ouvrir la boutique"],
   "Für die Entschlüsselung des Shops muss JavaScript aktiviert sein.": ["Enable JavaScript to decrypt the shop.", "Activez JavaScript pour déchiffrer la boutique."],
@@ -53,7 +54,7 @@ const translations = {
   "Farbe": ["Colour", "Couleur"],
   "Größe": ["Size", "Taille"],
   "Entfernen": ["Remove", "Supprimer"],
-  "Elemente ziehen oder mit den Pfeiltasten verschieben.": ["Drag elements or move them with the arrow keys.", "Glissez les éléments ou déplacez-les avec les touches fléchées."],
+  "Ziehe das gewählte Element oder verschiebe es mit den Pfeiltasten. Mit Umschalt geht es in größeren Schritten, mit Entf entfernst du es.": ["Drag the selected element or move it with the arrow keys. Hold Shift for larger steps and press Delete to remove it.", "Faites glisser l’élément sélectionné ou déplacez-le avec les flèches. Maintenez Maj pour de plus grands déplacements et appuyez sur Suppr pour le retirer."],
   "Format": ["Format", "Format"],
   "Motiv": ["Design", "Motif"],
   "Abstrakt": ["Abstract", "Abstrait"],
@@ -78,6 +79,10 @@ const translations = {
   "Dein Warenkorb ist leer.": ["Your cart is empty.", "Votre panier est vide."],
   "Artikel im Warenkorb": ["Items in cart", "Articles dans le panier"],
   "Bestellübersicht": ["Order summary", "Récapitulatif de commande"],
+  "Zusammenfassung": ["Cart summary", "Récapitulatif du panier"],
+  "Versand, Rückgabe und Kontakt": ["Shipping, returns and contact", "Livraison, retours et contact"],
+  "In der Demo gibt es keinen Versand und keine Rückgaben. In einem echten Shop würden Lieferzeit und Versandkosten vor dem Kauf angezeigt. Der Kundenservice wäre die Anlaufstelle für Rückfragen und Rückgaben.": ["The demo has no shipments or returns. A real shop would show delivery times and shipping costs before purchase. Customer service would handle questions and returns.", "La démo ne prévoit ni livraison ni retour. Une boutique réelle afficherait les délais et les frais de livraison avant l’achat. Le service client répondrait aux questions et traiterait les retours."],
+  "Bei Fragen zur Demo wende dich im Unterricht an das Projektteam.": ["Ask the project team in class if you have questions about the demo.", "Pour toute question sur la démo, adressez-vous à l’équipe du projet en classe."],
   "Zwischensumme": ["Subtotal", "Sous-total"],
   "Versand": ["Shipping", "Livraison"],
   "Entfällt": ["Not applicable", "Sans objet"],
@@ -96,7 +101,7 @@ const translations = {
   "Schulprojekt · Shop-Demo": ["School project · Shop demo", "Projet scolaire · Boutique de démonstration"],
   "Schließen": ["Close", "Fermer"],
   "Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.": ["Lackschnüffler UG (haftungsbeschränkt) is a fictional company created for a school project.", "Lackschnüffler UG (haftungsbeschränkt) est une entreprise fictive créée pour un projet scolaire."],
-  "Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb und deine Leinwandentwürfe bleiben im aktuellen Tab.": ["The catalog is decrypted in your browser. The shop collects no customer or payment data. Your cart and canvas designs stay in this tab.", "Le catalogue est déchiffré dans votre navigateur. La boutique ne collecte aucune donnée client ou de paiement. Votre panier et vos créations restent dans cet onglet."],
+  "Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Beim Neuladen oder Abmelden werden Warenkorb und Entwürfe gelöscht. Nur Sprache und Design bleiben gespeichert.": ["The catalog is decrypted in your browser. The shop asks for no customer or payment details. Reloading or signing out clears your cart and designs. Your language and appearance preferences are saved.", "Le catalogue est déchiffré dans votre navigateur. La boutique ne demande aucune donnée client ni de paiement. Le rechargement de la page ou la déconnexion efface le panier et les créations. Vos préférences de langue et d’affichage sont conservées."],
   "Bildnachweise": ["Photo credits", "Crédits photos"],
   "Sprühdosenfoto von cmophoto.net": ["Spray paint photo by cmophoto.net", "Photo des bombes par cmophoto.net"],
   "Unsplash-Lizenz": ["Unsplash licence", "Licence Unsplash"],
@@ -105,7 +110,9 @@ const translations = {
   "Bitte öffne den Shop über HTTPS in einem aktuellen Browser.": ["Open the shop over HTTPS in an up-to-date browser.", "Ouvrez la boutique via HTTPS dans un navigateur à jour."],
   "Dieser Einladungscode ist ungültig.": ["This invitation code is invalid.", "Ce code d’invitation est invalide."],
   "Der Shop konnte nicht geöffnet werden. Bitte versuche es erneut.": ["The shop could not be opened. Please try again.", "Impossible d’ouvrir la boutique. Veuillez réessayer."],
-  "Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.": ["Describe your design or add an element to the preview.", "Décrivez votre motif ou ajoutez un élément à l’aperçu."],
+  "Katalog wird geöffnet …": ["Opening the catalog…", "Ouverture du catalogue…"],
+  "Beschreibe dein Motiv oder ergänze die Vorschau mit Text, einer Form oder einem Bild.": ["Describe your design or add text, a shape or an image to the preview.", "Décrivez votre motif ou ajoutez du texte, une forme ou une image à l’aperçu."],
+  "Bild nicht verfügbar": ["Image unavailable", "Image indisponible"],
   "ab": ["from", "dès"],
   "{count} Artikel": ["{count} items", "{count} articles"],
   "1 Artikel": ["1 item", "1 article"],
@@ -279,9 +286,14 @@ class CanvasEditor {
 
   setFormat(option) {
     if (!this.context) return;
-    this.board.width = 640;
-    this.board.height = Math.round(640 * (option.height ?? 1) / (option.width ?? 1));
-    for (const layer of this.layers) this.constrain(layer);
+    const height = Math.round(this.board.width * (option.height ?? 1) / (option.width ?? 1));
+    if (this.board.height === height) return;
+    this.board.height = height;
+    let moved = false;
+    for (const layer of this.layers) {
+      if (this.constrain(layer)) moved = true;
+    }
+    if (moved) this.revision += 1;
     this.draw();
   }
 
@@ -305,6 +317,10 @@ class CanvasEditor {
     return false;
   }
 
+  hasArtwork() {
+    return this.layers.some(layer => layer.type !== "text" || layer.text.trim());
+  }
+
   add(type, position = { x: .5, y: .5 }, image) {
     if (!this.hasRoom()) {
       image?.close();
@@ -313,7 +329,7 @@ class CanvasEditor {
     const offset = this.layers.length % 4 * .035;
     const layer = {
       type, image, x: position.x + offset, y: position.y + offset,
-      size: image ? 54 : 28, color: "#262626", text: t("Dein Text"),
+      size: image ? 54 : 28, color: "#262626", text: "",
     };
     this.layers.push(layer);
     this.constrain(layer);
@@ -454,8 +470,12 @@ class CanvasEditor {
   constrain(layer) {
     const box = this.box(layer, this.context, this.board.width, this.board.height);
     const margins = { x: box.width / 2 / this.board.width, y: box.height / 2 / this.board.height };
-    layer.x = Math.min(1 - margins.x, Math.max(margins.x, layer.x));
-    layer.y = Math.min(1 - margins.y, Math.max(margins.y, layer.y));
+    const x = Math.min(1 - margins.x, Math.max(margins.x, layer.x));
+    const y = Math.min(1 - margins.y, Math.max(margins.y, layer.y));
+    const moved = x !== layer.x || y !== layer.y;
+    layer.x = x;
+    layer.y = y;
+    return moved;
   }
 
   box(layer, context, width, height) {
@@ -501,6 +521,7 @@ class CanvasEditor {
     if (layer.image) {
       context.drawImage(layer.image, left, top, w, h);
     } else if (layer.type === "text") {
+      if (!layer.text.trim()) return;
       context.textAlign = "center";
       context.textBaseline = "middle";
       context.fillText(layer.text, x, y, w);
@@ -523,7 +544,7 @@ class CanvasEditor {
   }
 
   preview() {
-    if (!this.layers.length) return "";
+    if (!this.hasArtwork()) return "";
     const canvas = document.createElement("canvas");
     canvas.width = 360;
     canvas.height = Math.round(360 * this.board.height / this.board.width);
@@ -580,6 +601,7 @@ async function unlockShop(event) {
   }
 
   button.disabled = true;
+  status.textContent = t("Katalog wird geöffnet …");
   try {
     const code = decode(value);
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", code));
@@ -598,6 +620,7 @@ async function unlockShop(event) {
     const contents = await decrypt(key, payload.catalog);
     showShop(JSON.parse(new TextDecoder().decode(contents)));
     field.value = "";
+    status.textContent = "";
   } catch {
     status.textContent = t("Der Shop konnte nicht geöffnet werden. Bitte versuche es erneut.");
   } finally {
@@ -630,7 +653,6 @@ let canvasDraft;
 
 function showShop(contents) {
   catalog = contents;
-  el("hero-image").src = contents.hero;
   const brands = [...new Set(catalog.products.map(product => product.brand).filter(Boolean))];
   for (const brand of brands.sort(productNameOrder.compare)) {
     el("brand-filter").append(new Option(brand, brand));
@@ -705,15 +727,26 @@ const productHref = (product) => "#produkt/" + product.id;
 
 function putProductImage(image, product, alt = "") {
   const source = product?.image;
+  image.onerror = null;
+  const fallback = image.nextElementSibling;
+  if (fallback?.matches(".image-fallback")) fallback.remove();
   if (typeof source !== "string" || !/^data:image\/(?:webp|png);base64,/.test(source)) {
     image.removeAttribute("src");
     image.alt = "";
     image.hidden = true;
     return;
   }
-  image.src = source;
+  image.onerror = () => {
+    if (!image.complete || image.naturalWidth || image.hidden) return;
+    image.hidden = true;
+    const fallback = document.createElement("span");
+    fallback.className = "image-fallback";
+    fallback.textContent = t("Bild nicht verfügbar");
+    image.after(fallback);
+  };
   image.alt = alt;
   image.hidden = false;
+  image.src = source;
 }
 
 const startingPrice = (product) => product.options?.[0]?.cents ?? product.cents;
@@ -932,7 +965,7 @@ function clearCanvasError() {
 
 function requireCanvasDesign() {
   const error = el("canvas-description-error");
-  error.textContent = t("Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.");
+  error.textContent = t("Beschreibe dein Motiv oder ergänze die Vorschau mit Text, einer Form oder einem Bild.");
   error.hidden = false;
   const description = el("canvas-description");
   description.setAttribute("aria-invalid", "true");
@@ -946,7 +979,7 @@ function addDetailToCart(event) {
   const option = activeProduct.options?.[Number(el("canvas-size").value)];
   const variant = option ? [option.name, el("canvas-motif").value, el("canvas-color").value].join(" · ") : "";
   const notes = option ? el("canvas-description").value.trim() : "";
-  if (option && !notes && !canvasEditor.layers.length) {
+  if (option && !notes && !canvasEditor.hasArtwork()) {
     requireCanvasDesign();
     return;
   }
@@ -970,11 +1003,13 @@ function showCartNotice(item, quantity, origin) {
   const image = item.preview ? { image: item.preview } : item.product;
   putProductImage(media.querySelector("img"), quantity ? image : undefined);
   el("cart-notice").hidden = false;
-  el("shop-status").textContent = quantity
+  const message = quantity
     ? t("{quantity} × {name} im Warenkorb.", { quantity, name: productText(item.product, "name") })
     : t("Die Höchstmenge für diesen Artikel ist erreicht.");
+  el("shop-status").textContent = message;
+  el("cart-announcement").textContent = message;
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(hideCartNotice, 5200);
+  scheduleCartNoticeHide(5200);
   if (!quantity || !origin || reducedMotion.matches) return;
   playCartFlight(origin, media);
 }
@@ -1032,7 +1067,14 @@ function hideCartNotice() {
   clearTimeout(statusTimer);
   el("cart-notice").hidden = true;
   el("shop-status").textContent = "";
+  el("cart-announcement").textContent = "";
   putProductImage(el("cart-notice-media").querySelector("img"));
+}
+
+function scheduleCartNoticeHide(delay) {
+  if (getComputedStyle(el("cart-notice")).position === "fixed") {
+    statusTimer = setTimeout(hideCartNotice, delay);
+  }
 }
 
 const articleCount = (count) => count === 1 ? t("1 Artikel") : t("{count} Artikel", { count });
@@ -1177,7 +1219,6 @@ function lockShop() {
   for (const id of ["detail-crumb", "detail-category", "detail-title", "detail-price", "detail-description",
     "cart-subtotal", "cart-total", "review-subtotal", "review-total", "success-summary"]) el(id).textContent = "";
   putProductImage(el("detail-image"));
-  el("hero-image").removeAttribute("src");
   el("open-cart").removeAttribute("aria-current");
   for (const id of ["shop", "navigation", "account-tools"]) el(id).hidden = true;
   el("gate").hidden = false;
@@ -1213,7 +1254,7 @@ function setLanguage(value) {
     renderProductGallery(activeProduct, galleryIndex);
     el("detail-price").textContent = euros(detailUnitPrice());
     if (!el("canvas-description-error").hidden) {
-      el("canvas-description-error").textContent = t("Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.");
+      el("canvas-description-error").textContent = t("Beschreibe dein Motiv oder ergänze die Vorschau mit Text, einer Form oder einem Bild.");
     }
     canvasEditor.refreshInspector();
     canvasEditor.message(canvasEditor.messageKey, canvasEditor.messageError);
@@ -1271,13 +1312,11 @@ if (window.top === window.self) {
     renderProducts("Alle", true);
     el("product-query").focus();
   });
-  for (const [id, category] of [["nav-catalog", "Alle"], ["nav-canvas", "Leinwände"]]) {
-    el(id).addEventListener("click", (event) => {
-      event.preventDefault();
-      if (category !== activeCategory) renderProducts(category);
-      goTo("#sortiment");
-    });
-  }
+  el("nav-catalog").addEventListener("click", (event) => {
+    event.preventDefault();
+    if (activeCategory !== "Alle") renderProducts("Alle");
+    goTo("#sortiment");
+  });
   el("detail-minus").addEventListener("click", () => updateDetailQuantity(-1));
   el("detail-plus").addEventListener("click", () => updateDetailQuantity(1));
   el("gallery-prev").addEventListener("click", () => selectGalleryView(galleryIndex - 1));
@@ -1308,11 +1347,16 @@ if (window.top === window.self) {
   el("canvas-size").addEventListener("change", updateDetailPrice);
   el("detail-form").addEventListener("submit", addDetailToCart);
   el("complete-order").addEventListener("click", completeOrder);
-  el("open-info").addEventListener("click", () => el("info").showModal());
+  for (const button of document.querySelectorAll("[data-open-info]")) {
+    button.addEventListener("click", () => {
+      el("demo-service").open = button.id !== "open-info";
+      el("info").showModal();
+    });
+  }
   el("lock").addEventListener("click", lockShop);
   el("cart-notice").addEventListener("focusin", () => clearTimeout(statusTimer));
   el("cart-notice").addEventListener("focusout", () => {
-    statusTimer = setTimeout(hideCartNotice, 4000);
+    scheduleCartNoticeHide(4000);
   });
   window.addEventListener("hashchange", renderRoute);
   window.addEventListener("pageshow", (event) => {
