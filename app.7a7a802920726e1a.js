@@ -1,3 +1,341 @@
+const designTools = { text: "Text", circle: "Kreis", square: "Quadrat", star: "Stern", image: "Bild" };
+const objectDragType = "application/x-lackschnueffler-object";
+const maxLayers = 12;
+
+class CanvasEditor {
+  constructor(onChange) {
+    this.onChange = onChange;
+    this.board = document.getElementById("design-board");
+    this.context = this.board.getContext("2d");
+    this.fields = Object.fromEntries([...document.querySelectorAll("#canvas-editor [id]")].map((element) => [element.id, element]));
+    this.layers = [];
+    this.selected = null;
+    this.drag = null;
+    this.revision = 0;
+    this.uploadVersion = 0;
+    if (this.context) this.bind();
+    else this.message("Die Vorschau ist nicht verfügbar. Du kannst dein Motiv beschreiben.", true);
+  }
+
+  bind() {
+    const field = (name) => this.fields["canvas-" + name];
+    for (const button of document.querySelectorAll("#canvas-editor [data-shape]")) {
+      button.addEventListener("click", () => this.add(button.dataset.shape));
+      button.addEventListener("dragstart", (event) => {
+        event.dataTransfer.setData(objectDragType, button.dataset.shape);
+        event.dataTransfer.effectAllowed = "copy";
+      });
+    }
+    field("upload").addEventListener("click", () => field("file").click());
+    field("file").addEventListener("change", () => {
+      const file = field("file").files[0];
+      field("file").value = "";
+      if (file) this.loadImage(file);
+    });
+    field("layer").addEventListener("change", () => this.select(this.layers[Number(field("layer").value)]));
+    for (const [name, property] of [["object-color", "color"], ["object-size", "size"], ["lettering", "text"]]) {
+      field(name).addEventListener("input", (event) => {
+        if (!this.selected) return;
+        this.selected[property] = property === "size" ? Number(event.target.value) : event.target.value;
+        this.place(this.selected, this.selected.x, this.selected.y);
+      });
+    }
+    field("remove").addEventListener("click", () => {
+      this.removeSelection();
+      this.board.focus({ preventScroll: true });
+    });
+    this.board.addEventListener("dragover", (event) => {
+      if ([...event.dataTransfer.types].some((type) => type === "Files" || type === objectDragType)) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+      }
+    });
+    this.board.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const position = this.position(event);
+      const file = event.dataTransfer.files[0];
+      if (file) this.loadImage(file, position);
+      else {
+        const tool = event.dataTransfer.getData(objectDragType);
+        if (Object.hasOwn(designTools, tool) && tool !== "image") this.add(tool, position);
+      }
+    });
+    this.board.addEventListener("pointerdown", (event) => this.beginMove(event));
+    this.board.addEventListener("pointermove", (event) => {
+      if (!this.selected || this.drag?.pointer !== event.pointerId) return;
+      const { x, y } = this.position(event);
+      this.place(this.selected, x + this.drag.x, y + this.drag.y);
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      this.board.addEventListener(event, () => this.stopMove());
+    }
+    this.board.addEventListener("keydown", (event) => this.keyMove(event));
+    this.refreshInspector();
+    this.draw();
+  }
+
+  setFormat(option) {
+    if (!this.context) return;
+    this.board.width = 640;
+    this.board.height = Math.round(640 * (option.height ?? 1) / (option.width ?? 1));
+    for (const layer of this.layers) this.constrain(layer);
+    this.draw();
+  }
+
+  reset() {
+    this.uploadVersion += 1;
+    this.revision += 1;
+    this.stopMove();
+    for (const layer of this.layers) layer.image?.close();
+    this.layers = [];
+    this.selected = null;
+    this.message("");
+    if (this.context) {
+      this.refreshInspector();
+      this.draw();
+    }
+  }
+
+  hasRoom() {
+    if (this.layers.length < maxLayers) return true;
+    this.message("In einen Entwurf passen bis zu 12 Elemente.", true);
+    return false;
+  }
+
+  add(type, position = { x: .5, y: .5 }, image) {
+    if (!this.hasRoom()) {
+      image?.close();
+      return;
+    }
+    const offset = this.layers.length % 4 * .035;
+    const layer = {
+      type, image, x: position.x + offset, y: position.y + offset,
+      size: image ? 54 : 28, color: "#262626", text: "Dein Text",
+    };
+    this.layers.push(layer);
+    this.constrain(layer);
+    this.select(layer);
+    this.changed();
+  }
+
+  select(layer) {
+    this.selected = layer ?? null;
+    this.refreshInspector();
+    this.draw();
+  }
+
+  removeSelection() {
+    if (!this.selected) return;
+    this.selected.image?.close();
+    this.layers.splice(this.layers.indexOf(this.selected), 1);
+    this.message("");
+    this.select(this.layers.at(-1));
+    this.changed();
+  }
+
+  changed() {
+    this.revision += 1;
+    this.draw();
+    this.onChange();
+  }
+
+  async loadImage(file, position) {
+    if (!this.hasRoom()) return;
+    if (file.size > 8 * 1024 * 1024) {
+      this.message("Wähle ein Bild mit höchstens 8 MB.", true);
+      return;
+    }
+    const upload = ++this.uploadVersion;
+    this.message("Bild wird geöffnet …");
+    let bitmap;
+    let preview;
+    try {
+      const mime = imageMime(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+      if (!mime) throw new Error("Unsupported image");
+      bitmap = await createImageBitmap(new Blob([file], { type: mime }));
+      if (Math.max(bitmap.width, bitmap.height) > 1024) {
+        const scale = 1024 / Math.max(bitmap.width, bitmap.height);
+        preview = await createImageBitmap(bitmap, {
+          resizeWidth: Math.max(1, Math.round(bitmap.width * scale)),
+          resizeHeight: Math.max(1, Math.round(bitmap.height * scale)),
+          resizeQuality: "high",
+        });
+      } else {
+        preview = bitmap;
+        bitmap = undefined;
+      }
+    } catch {
+      if (upload === this.uploadVersion) this.message("Wähle ein lesbares JPG-, PNG- oder WebP-Bild.", true);
+      return;
+    } finally {
+      bitmap?.close();
+    }
+    if (upload !== this.uploadVersion) {
+      preview.close();
+      return;
+    }
+    this.message("");
+    this.add("image", position, preview);
+  }
+
+  message(text, error = false) {
+    const field = this.fields["canvas-message"];
+    field.textContent = text;
+    field.hidden = !text;
+    field.dataset.error = String(error);
+  }
+
+  refreshInspector() {
+    const field = (name) => this.fields["canvas-" + name];
+    field("empty").hidden = this.layers.length > 0;
+    field("inspector").hidden = !this.selected;
+    field("layer").replaceChildren(...this.layers.map((layer, index) =>
+      new Option(designTools[layer.type] + " " + (index + 1), String(index), false, layer === this.selected)));
+    if (!this.selected) return;
+    field("lettering-field").hidden = this.selected.type !== "text";
+    field("object-color-field").hidden = this.selected.type === "image";
+    field("lettering").value = this.selected.text;
+    field("object-color").value = this.selected.color;
+    field("object-size").value = this.selected.size;
+  }
+
+  position(event) {
+    const rect = this.board.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+  }
+
+  beginMove(event) {
+    if (event.button !== 0 || this.drag) return;
+    const { x, y } = this.position(event);
+    const layer = this.layers.findLast((candidate) => {
+      const box = this.box(candidate, this.context, this.board.width, this.board.height);
+      return Math.abs(x * this.board.width - box.x) <= box.width / 2 + 8
+        && Math.abs(y * this.board.height - box.y) <= box.height / 2 + 8;
+    });
+    this.select(layer);
+    if (!layer) return;
+    this.board.focus({ preventScroll: true });
+    this.drag = { pointer: event.pointerId, x: layer.x - x, y: layer.y - y };
+    this.board.setPointerCapture(event.pointerId);
+    this.board.classList.add("is-dragging");
+  }
+
+  stopMove() {
+    this.drag = null;
+    this.board.classList.remove("is-dragging");
+  }
+
+  keyMove(event) {
+    if (!this.selected) return;
+    if (event.key === "Delete") {
+      event.preventDefault();
+      this.removeSelection();
+      return;
+    }
+    const direction = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = event.shiftKey ? .05 : .015;
+    this.place(this.selected, this.selected.x + direction[0] * step, this.selected.y + direction[1] * step);
+  }
+
+  place(layer, x, y) {
+    layer.x = x;
+    layer.y = y;
+    this.constrain(layer);
+    this.changed();
+  }
+
+  constrain(layer) {
+    const box = this.box(layer, this.context, this.board.width, this.board.height);
+    const margins = { x: box.width / 2 / this.board.width, y: box.height / 2 / this.board.height };
+    layer.x = Math.min(1 - margins.x, Math.max(margins.x, layer.x));
+    layer.y = Math.min(1 - margins.y, Math.max(margins.y, layer.y));
+  }
+
+  box(layer, context, width, height) {
+    const size = Math.min(width, height) * layer.size / 100;
+    const result = { x: layer.x * width, y: layer.y * height, width: size, height: size };
+    if (layer.image) {
+      const ratio = layer.image.width / layer.image.height;
+      result.width = size * Math.min(ratio, 1);
+      result.height = size * Math.min(1 / ratio, 1);
+    } else if (layer.type === "text") {
+      result.height = size * .5;
+      context.font = "700 " + result.height + "px system-ui, sans-serif";
+      result.width = Math.min(width * .92, Math.max(16, context.measureText(layer.text).width));
+    }
+    return result;
+  }
+
+  draw(context = this.context, canvas = this.board, showSelection = true) {
+    const { width, height } = canvas;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+
+    for (const layer of this.layers) {
+      const box = this.box(layer, context, width, height);
+      this.drawLayer(context, layer, box);
+    }
+    if (showSelection && this.selected) {
+      const { x, y, width: w, height: h } = this.box(this.selected, context, width, height);
+      context.save();
+      context.setLineDash([6, 4]);
+      context.strokeStyle = "#2563eb";
+      context.lineWidth = 2.5;
+      context.strokeRect(x - w / 2 - 4, y - h / 2 - 5, w + 8, h + 10);
+      context.restore();
+    }
+  }
+
+  drawLayer(context, layer, box) {
+    const { x, y, width: w, height: h } = box;
+    const left = x - w / 2;
+    const top = y - h / 2;
+    context.fillStyle = layer.color;
+    if (layer.image) {
+      context.drawImage(layer.image, left, top, w, h);
+    } else if (layer.type === "text") {
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(layer.text, x, y, w);
+    } else if (layer.type === "square") {
+      context.fillRect(left, top, w, h);
+    } else {
+      context.beginPath();
+      if (layer.type === "circle") {
+        context.arc(x, y, w / 2, 0, Math.PI * 2);
+      } else {
+        for (let point = 0; point < 10; point += 1) {
+          const angle = point * Math.PI / 5 - Math.PI / 2;
+          const radius = w * (point % 2 ? .22 : .5);
+          context.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+        }
+        context.closePath();
+      }
+      context.fill();
+    }
+  }
+
+  preview() {
+    if (!this.layers.length) return "";
+    const canvas = document.createElement("canvas");
+    canvas.width = 360;
+    canvas.height = Math.round(360 * this.board.height / this.board.width);
+    this.draw(canvas.getContext("2d"), canvas, false);
+    return canvas.toDataURL("image/webp", .85);
+  }
+}
+
+function imageMime(header) {
+  const magic = Array.from(header);
+  if (magic.slice(0, 3).join(",") === "255,216,255") return "image/jpeg";
+  if (magic.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10") return "image/png";
+  if (String.fromCharCode(...header.slice(0, 4)) === "RIFF"
+    && String.fromCharCode(...header.slice(8, 12)) === "WEBP") return "image/webp";
+  return "";
+}
+
 const el = (id) => document.getElementById(id);
 const money = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 const euros = (cents) => money.format(cents / 100);
@@ -67,6 +405,8 @@ let activeCategory = "Alle";
 let activeProduct;
 let detailQuantity = 1;
 let completedOrder;
+let canvasEditor;
+let canvasDraft;
 
 function showShop(contents) {
   catalog = contents;
@@ -98,6 +438,7 @@ function renderRoute() {
   if (!catalog) return;
 
   hideCartNotice();
+  saveCanvasDraft();
   const route = location.hash;
   const product = route.startsWith("#produkt/")
     ? catalog.products.find(({ id }) => id === route.slice("#produkt/".length))
@@ -137,7 +478,7 @@ const productHref = (product) => "#produkt/" + product.id;
 
 function putProductImage(image, product, alt = "") {
   const source = product?.image;
-  if (!source?.startsWith("data:image/webp;base64,")) {
+  if (typeof source !== "string" || !/^data:image\/(?:webp|png);base64,/.test(source)) {
     image.removeAttribute("src");
     image.alt = "";
     image.hidden = true;
@@ -197,8 +538,14 @@ function renderDetail(product) {
   putProductImage(el("detail-image"), product, product.name);
 
   el("canvas-options").hidden = !product.options;
+  el("canvas-editor").hidden = !product.options;
+  el("detail-media").hidden = Boolean(product.options);
   const options = product.options?.map((option, index) => new Option(option.name, String(index))) ?? [];
   el("canvas-size").replaceChildren(...options);
+  if (product.options && canvasDraft) {
+    for (const [id, value] of Object.entries(canvasDraft)) el(id).value = value;
+  }
+  clearCanvasError();
   updateDetailQuantity(0);
   updateDetailPrice();
 }
@@ -215,7 +562,32 @@ function detailUnitPrice() {
 }
 
 function updateDetailPrice() {
+  const format = activeProduct.options?.[Number(el("canvas-size").value)];
+  if (format) canvasEditor.setFormat(format);
   el("detail-price").textContent = euros(detailUnitPrice());
+}
+
+function saveCanvasDraft() {
+  if (!activeProduct?.options || el("detail-view").hidden) return;
+  canvasDraft = Object.fromEntries(["canvas-size", "canvas-motif", "canvas-color", "canvas-description"]
+    .map((id) => [id, el(id).value]));
+}
+
+function clearCanvasError() {
+  const description = el("canvas-description");
+  description.removeAttribute("aria-invalid");
+  description.setAttribute("aria-describedby", "canvas-description-hint");
+  el("canvas-description-error").hidden = true;
+}
+
+function requireCanvasDesign() {
+  const error = el("canvas-description-error");
+  error.textContent = "Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.";
+  error.hidden = false;
+  const description = el("canvas-description");
+  description.setAttribute("aria-invalid", "true");
+  description.setAttribute("aria-describedby", "canvas-description-hint canvas-description-error");
+  description.focus();
 }
 
 function addDetailToCart(event) {
@@ -223,9 +595,17 @@ function addDetailToCart(event) {
   if (!activeProduct || el("detail-view").hidden) return;
   const option = activeProduct.options?.[Number(el("canvas-size").value)];
   const variant = option ? [option.name, el("canvas-motif").value, el("canvas-color").value].join(" · ") : "";
-  const key = variant ? activeProduct.id + "/" + variant : activeProduct.id;
+  const notes = option ? el("canvas-description").value.trim() : "";
+  if (option && !notes && !canvasEditor.layers.length) {
+    requireCanvasDesign();
+    return;
+  }
 
-  const item = cart.get(key) ?? { product: activeProduct, variant, cents: detailUnitPrice(), quantity: 0 };
+  const key = option ? JSON.stringify([activeProduct.id, variant, notes, canvasEditor.revision]) : activeProduct.id;
+  const item = cart.get(key) ?? {
+    product: activeProduct, variant, notes, cents: detailUnitPrice(), quantity: 0,
+    preview: option ? canvasEditor.preview() : "",
+  };
   const quantity = Math.min(detailQuantity, maxQuantity - item.quantity);
   item.quantity += quantity;
   cart.set(key, item);
@@ -277,7 +657,15 @@ function renderOrderList(review) {
 
 function createOrderRow(key, item, review) {
   const row = el("order-item-template").content.firstElementChild.cloneNode(true);
-  putProductImage(row.querySelector("img"), item.product);
+  const image = row.querySelector("img");
+  putProductImage(image, item.preview ? { image: item.preview } : item.product);
+  if (item.preview) row.querySelector(".order-media").dataset.design = "true";
+  if (item.notes) {
+    const description = row.querySelector(".order-design");
+    description.querySelector("p").textContent = item.notes;
+    description.hidden = false;
+    description.open = review;
+  }
   const title = row.querySelector(".order-product");
   title.href = productHref(item.product);
   title.textContent = item.product.name;
@@ -353,6 +741,9 @@ function completeOrder() {
   if (el("review-view").hidden || !cart.size) return;
   completedOrder = cartTotals();
   cart.clear();
+  canvasDraft = undefined;
+  el("canvas-description").value = "";
+  canvasEditor.reset();
   el("cart-items").replaceChildren();
   el("review-items").replaceChildren();
   updateCartBadge();
@@ -361,7 +752,10 @@ function completeOrder() {
 
 function lockShop() {
   el("invite").value = "";
-  catalog = activeProduct = completedOrder = undefined;
+  catalog = activeProduct = completedOrder = canvasDraft = undefined;
+  el("canvas-description").value = "";
+  canvasEditor.reset();
+  clearCanvasError();
   activeCategory = "Alle";
   hideCartNotice();
   cart.clear();
@@ -385,6 +779,12 @@ function setTheme(dark) {
 }
 
 if (window.top === window.self) {
+  canvasEditor = new CanvasEditor(clearCanvasError);
+  el("canvas-description").addEventListener("input", clearCanvasError);
+  el("show-canvas-editor").addEventListener("click", () => {
+    el("canvas-editor").scrollIntoView();
+    el("design-board").focus({ preventScroll: true });
+  });
   try {
     setTheme(localStorage.getItem("lackschnueffler.theme") === "dark");
   } catch {

@@ -35,6 +35,7 @@
   --line: #434343;
   --line-strong: #828282;
   --surface: #1c1c1c;
+  --media: #262626;
   --button-text: #111;
   --error: #ff9a90;
 }
@@ -105,7 +106,7 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .product-link { display: block; height: 100%; color: var(--ink); text-decoration: none; }
 .product-media, .detail-media, .order-media { display: grid; place-items: center; overflow: hidden; background: var(--media); }
 .product-media { aspect-ratio: 1.12; padding: clamp(.55rem, 1.4vw, 1rem); }
-.product-media img, .detail-media img, .order-media img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.product-media img, .detail-media img, .order-media img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .product-media img { max-height: 100%; transition: transform .32s var(--ease); }
 .product-link:hover img { transform: scale(1.045); }
 .product-link:hover h3 { text-decoration: underline; text-underline-offset: .2em; }
@@ -220,4 +221,41 @@ dialog summary { cursor: pointer; font-weight: 650; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+.canvas-editor { min-width: 0; align-self: start; padding: clamp(.85rem, 2vw, 1.65rem); background: var(--surface); border: 1px solid var(--line); }
+.canvas-stage { position: relative; display: grid; justify-items: center; padding: clamp(.55rem, 1.15vw, 1rem) 0; }
+.canvas-stage canvas { display: block; width: min(100%, 30rem); height: auto; box-shadow: 0 .45rem 1.25rem #0002; background: #fff; cursor: grab; touch-action: none; }
+.canvas-stage canvas.is-dragging { cursor: grabbing; }
+.canvas-stage:has(canvas:focus-visible) canvas { outline-offset: 3px; }
+#canvas-empty { position: absolute; align-self: center; max-width: min(14rem, 70%); padding: .55rem; text-align: center; color: #585858; font-size: .9rem; pointer-events: none; }
+.canvas-toolbar { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+.tool-button { min-height: 2.55rem; padding: .45rem .65rem; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font-size: .82rem; }
+.tool-button:hover { border-color: var(--ink); background: var(--surface); }
+.tool-button span { display: inline-block; margin-right: .18rem; font-size: 1rem; line-height: 1; }
+.canvas-inspector { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem .65rem; padding-top: .65rem; margin-top: .65rem; border-top: 1px solid var(--line); }
+.canvas-inspector > div { flex: 1 1 6rem; min-width: 0; }
+.canvas-inspector label { font-size: .76rem; }
+.canvas-inspector select, .canvas-inspector input { min-height: 2.55rem; padding: .25rem .4rem; font-size: .85rem; }
+.canvas-inspector input[type="color"] { padding: .18rem; }
+.canvas-inspector input[type="range"] { accent-color: var(--ink); min-width: 0; }
+.canvas-help, .canvas-message { margin: .55rem 0 0; color: var(--muted); font-size: .81rem; }
+.canvas-message[data-error="true"], #canvas-description-error { color: var(--error); }
+.detail-grid:has(#canvas-editor:not([hidden])) { align-items: start; }
+.detail-grid:has(#canvas-editor:not([hidden])) .detail-copy { align-self: start; }
+.detail-grid:has(#canvas-editor:not([hidden])) h1 { font-size: clamp(2.5rem, 4.65vw, 4.9rem); overflow-wrap: normal; }
+.canvas-description { grid-column: 1 / -1; margin-top: .32rem; }
+.canvas-description textarea { display: block; width: 100%; padding: .7rem .75rem; background: var(--bg); border: 1px solid var(--line-strong); color: var(--ink); font: inherit; resize: vertical; }
+.canvas-description textarea[aria-invalid="true"] { border-color: var(--error); }
+.canvas-description p { margin: .32rem 0 0; color: var(--muted); font-size: .81rem; }
+.mobile-editor-link { display: none; }
+.order-design { margin-top: .3rem; color: var(--muted); font-size: .86rem; }
+.order-design summary { cursor: pointer; color: var(--ink); }
+.order-design p { margin: .22rem 0 .38rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.order-media[data-design="true"] { align-self: start; }
+.order-media[data-design="true"] img { background: white; }
+@media (max-width: 660px) {
+  .detail-grid:has(#canvas-editor:not([hidden])) .detail-copy { grid-row: 1; }
+  .detail-grid:has(#canvas-editor:not([hidden])) .purchase-controls { margin-top: .8rem; }
+  .mobile-editor-link { display: inline-block; margin-top: .4rem; font-size: .85rem; text-decoration: underline; text-underline-offset: .2em; }
 }
