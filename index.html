@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Lackschnüffler · Schulshop</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame bar">
+      <span class="wordmark">Lackschnüffler<span>.</span></span>
+      <nav id="navigation" aria-label="Shop" hidden>
+        <a href="#sortiment" id="nav-catalog">Sortiment</a>
+        <a href="#sortiment" id="nav-canvas">Leinwände</a>
+        <button id="open-cart" class="nav-button">Warenkorb <span id="cart-count">0</span></button>
+        <button id="lock" class="nav-button mute">Abmelden</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="frame gate" id="gate">
+      <img class="gate-image" src="./einladung.webp" alt="">
+      <div class="gate-panel">
+        <form id="unlock-form">
+          <h1>Zugang zum Shop</h1>
+          <label for="invite">Einladungscode</label>
+          <input id="invite" type="password" autocomplete="off" spellcheck="false" maxlength="64" required aria-describedby="unlock-message">
+          <p class="form-message" id="unlock-message" role="status"></p>
+          <button class="primary" type="submit">Shop öffnen</button>
+          <noscript><p>Für die Entschlüsselung des Shops muss JavaScript aktiviert sein.</p></noscript>
+        </form>
+      </div>
+    </section>
+
+    <section id="shop" hidden>
+      <div class="hero">
+        <div class="frame hero-inner">
+          <div class="hero-copy">
+            <h1 id="shop-title" tabindex="-1">Farbe für<br>deine Ideen.</h1>
+            <a class="primary" href="#sortiment">Zum Sortiment</a>
+          </div>
+          <img id="hero-image" alt="">
+        </div>
+      </div>
+      <section id="sortiment" class="frame catalog" aria-labelledby="catalog-title">
+        <div class="catalog-header">
+          <h2 id="catalog-title">Sortiment</h2>
+          <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
+        </div>
+        <div id="products" class="products"></div>
+        <p id="shop-status" class="visually-hidden" role="status"></p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="frame footer">
+    <button id="open-info" class="nav-button mute">Über diese Demo</button>
+    <span>Schulprojekt · Shop-Demo</span>
+  </footer>
+
+  <dialog id="cart" aria-labelledby="cart-title">
+    <header class="dialog-header"><h2 id="cart-title">Warenkorb</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
+    <div id="cart-items"></div>
+    <p id="cart-result" role="status"></p>
+    <div id="cart-summary" hidden>
+      <p class="total"><strong>Gesamt (Demo)</strong><strong id="cart-total"></strong></p>
+      <p class="mute">Die Bestellung wird nur simuliert. Es fallen keine Kosten an.</p>
+      <button id="checkout" class="primary">Testbestellung abschließen</button>
+    </div>
+  </dialog>
+
+  <dialog id="custom" aria-labelledby="custom-title">
+    <header class="dialog-header"><h2 id="custom-title">Wunschleinwand</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
+    <form id="canvas-form">
+      <label for="canvas-size">Format</label>
+      <select id="canvas-size" required></select>
+      <label for="canvas-motif">Motiv</label>
+      <select id="canvas-motif">
+        <option>Abstrakt</option><option>Lettering</option><option>Geometrisch</option>
+      </select>
+      <label for="canvas-color">Farbwelt</label>
+      <select id="canvas-color">
+        <option>Kräftig und bunt</option><option>Schwarz und Weiß</option><option>Warme Farben</option>
+      </select>
+      <button class="primary" type="submit">In den Warenkorb</button>
+    </form>
+  </dialog>
+
+  <dialog id="info" aria-labelledby="info-title">
+    <header class="dialog-header"><h2 id="info-title">Über diese Demo</h2><form method="dialog"><button class="close" aria-label="Schließen">×</button></form></header>
+    <p>Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.</p>
+    <p>Produkte und Preise sind Beispiele. Hier entstehen keine Verträge, Zahlungen oder Lieferungen.</p>
+    <p>Der Browser entschlüsselt den Katalog lokal. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb wird nur im aktuellen Tab gehalten.</p>
+  </dialog>
+
+  <template id="product-template">
+    <article class="product">
+      <img alt="">
+      <div class="product-body">
+        <div class="product-heading"><h3></h3><span class="price"></span></div>
+        <p></p>
+        <button class="outline"></button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
