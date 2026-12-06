@@ -405,6 +405,8 @@ const productNameOrder = new Intl.Collator("de", { numeric: true, sensitivity: "
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
 let activeProduct;
+let galleryViews = [];
+let galleryIndex = 0;
 let detailQuantity = 1;
 let completedOrder;
 let canvasEditor;
@@ -553,11 +555,11 @@ function renderDetail(product) {
   el("detail-category").textContent = product.category;
   el("detail-title").textContent = product.name;
   el("detail-description").textContent = product.description;
-  putProductImage(el("detail-image"), product, product.name);
+  renderProductGallery(product);
 
   el("canvas-options").hidden = !product.options;
   el("canvas-editor").hidden = !product.options;
-  el("detail-media").hidden = Boolean(product.options);
+  el("detail-gallery").hidden = Boolean(product.options);
   const options = product.options?.map((option, index) => new Option(option.name, String(index))) ?? [];
   el("canvas-size").replaceChildren(...options);
   if (product.options && canvasDraft) {
@@ -566,6 +568,38 @@ function renderDetail(product) {
   clearCanvasError();
   updateDetailQuantity(0);
   updateDetailPrice();
+}
+
+function renderProductGallery(product) {
+  const firstLabel = product.category === "Spraydosen" ? "Vorderansicht" : "Gesamtansicht";
+  galleryViews = [{ label: firstLabel, image: product.image }, ...(product.views ?? [])];
+  const hasGallery = galleryViews.length > 1;
+  const thumbnails = hasGallery ? galleryViews.map((view, index) => {
+    const button = document.createElement("button");
+    const image = document.createElement("img");
+    button.type = "button";
+    button.className = "gallery-thumb";
+    button.setAttribute("aria-label", view.label);
+    button.setAttribute("aria-controls", "detail-image");
+    putProductImage(image, view);
+    button.append(image);
+    button.addEventListener("click", () => selectGalleryView(index));
+    return button;
+  }) : [];
+  el("gallery-thumbnails").replaceChildren(...thumbnails);
+  el("gallery-controls").hidden = !hasGallery;
+  selectGalleryView(0);
+}
+
+function selectGalleryView(index) {
+  if (!galleryViews.length) return;
+  galleryIndex = (index + galleryViews.length) % galleryViews.length;
+  const view = galleryViews[galleryIndex];
+  putProductImage(el("detail-image"), view, activeProduct.name + " – " + view.label);
+  el("gallery-caption").textContent = view.label + " · " + (galleryIndex + 1) + " / " + galleryViews.length;
+  for (const [position, button] of Array.from(el("gallery-thumbnails").children).entries()) {
+    button.setAttribute("aria-pressed", String(position === galleryIndex));
+  }
 }
 
 function updateDetailQuantity(change) {
@@ -771,6 +805,7 @@ function completeOrder() {
 function lockShop() {
   el("invite").value = "";
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
+  galleryViews = [];
   el("canvas-description").value = "";
   canvasEditor.reset();
   clearCanvasError();
@@ -779,7 +814,7 @@ function lockShop() {
   cart.clear();
   updateCartBadge();
   el("info").close();
-  for (const id of ["filters", "products", "cart-items", "review-items", "canvas-size", "photo-credits"]) el(id).replaceChildren();
+  for (const id of ["filters", "products", "cart-items", "review-items", "canvas-size", "photo-credits", "gallery-thumbnails", "gallery-caption"]) el(id).replaceChildren();
   for (const id of ["detail-crumb", "detail-category", "detail-title", "detail-price", "detail-description",
     "cart-subtotal", "cart-total", "review-subtotal", "review-total", "success-summary"]) el(id).textContent = "";
   putProductImage(el("detail-image"));
@@ -829,6 +864,31 @@ if (window.top === window.self) {
   }
   el("detail-minus").addEventListener("click", () => updateDetailQuantity(-1));
   el("detail-plus").addEventListener("click", () => updateDetailQuantity(1));
+  el("gallery-prev").addEventListener("click", () => selectGalleryView(galleryIndex - 1));
+  el("gallery-next").addEventListener("click", () => selectGalleryView(galleryIndex + 1));
+  el("gallery-controls").addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    selectGalleryView(galleryIndex + (event.key === "ArrowRight" ? 1 : -1));
+  });
+  let galleryTouch;
+  const galleryMedia = el("detail-media");
+  galleryMedia.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch" && event.isPrimary && galleryViews.length > 1) {
+      galleryTouch = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    }
+  });
+  galleryMedia.addEventListener("pointercancel", () => { galleryTouch = undefined; });
+  galleryMedia.addEventListener("pointerup", (event) => {
+    if (galleryTouch?.id !== event.pointerId) return;
+    const dx = event.clientX - galleryTouch.x;
+    const dy = event.clientY - galleryTouch.y;
+    galleryTouch = undefined;
+    if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      selectGalleryView(galleryIndex + (dx < 0 ? 1 : -1));
+    }
+  });
   el("canvas-size").addEventListener("change", updateDetailPrice);
   el("detail-form").addEventListener("submit", addDetailToCart);
   el("complete-order").addEventListener("click", completeOrder);

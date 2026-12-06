@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-+5dEhPgxbgzidKRDa9Z8TeKM2Pm3RES+20/v5n2kMw6ADLCsggC2qtvjwQ/3XONT'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-sAoqW1t138wnT2OUDSTXxOOLW+s//PAnuK7vA+FgS4RrXLGdYPlIJbsayN36dyDV'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
-  <link rel="stylesheet" href="./style.96cad958e70de190.css" integrity="sha384-lsrZWOcN4ZDsXfYBxh13SvY8+1si+du3QdHk4lo2DwZd2mJTKt6aWO4sIXp8zIbU">
-  <script type="module" src="./app.fb974484f8316e0c.js" integrity="sha384-+5dEhPgxbgzidKRDa9Z8TeKM2Pm3RES+20/v5n2kMw6ADLCsggC2qtvjwQ/3XONT"></script>
+  <link rel="stylesheet" href="./style.70201f824d5846dc.css" integrity="sha384-cCAfgk1YRtzS9nTdNqk6Ukgl2r0EjVsKUrk3dHa6Iq9ENOs6T3hOhDN7TM0Xl2t8">
+  <script type="module" src="./app.b00a2a5b5b75dfcc.js" integrity="sha384-sAoqW1t138wnT2OUDSTXxOOLW+s//PAnuK7vA+FgS4RrXLGdYPlIJbsayN36dyDV"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -79,9 +79,17 @@
       <section id="detail-view" class="frame view" aria-labelledby="detail-title" hidden>
         <div class="breadcrumbs"><a href="#sortiment">Sortiment</a><span aria-hidden="true">/</span><span id="detail-crumb"></span></div>
         <div class="detail-grid">
-          <div id="detail-media" class="detail-media">
-            <img id="detail-image" alt="">
-            <div class="canvas-mark" aria-hidden="true"></div>
+          <div id="detail-gallery" class="detail-gallery" role="group" aria-label="Produktbilder">
+            <div id="detail-media" class="detail-media">
+              <img id="detail-image" alt="">
+              <div class="canvas-mark" aria-hidden="true"></div>
+            </div>
+            <div id="gallery-controls" class="gallery-controls" hidden>
+              <button id="gallery-prev" class="icon-button" type="button" aria-label="Vorheriges Produktbild" aria-controls="detail-image">←</button>
+              <div id="gallery-thumbnails" class="gallery-thumbnails"></div>
+              <button id="gallery-next" class="icon-button" type="button" aria-label="Nächstes Produktbild" aria-controls="detail-image">→</button>
+              <p id="gallery-caption" class="gallery-caption" role="status"></p>
+            </div>
           </div>
           <section id="canvas-editor" class="canvas-editor" aria-label="Leinwand gestalten" hidden>
             <div class="canvas-stage">
