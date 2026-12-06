@@ -618,6 +618,7 @@ const priceRanges = {
 };
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
+let catalogFade;
 let activeProduct;
 let galleryViews = [];
 let galleryIndex = 0;
@@ -641,7 +642,9 @@ function showShop(contents) {
     filter.type = "button";
     filter.dataset.category = name;
     filter.textContent = t(name);
-    filter.addEventListener("click", () => renderProducts(name));
+    filter.addEventListener("click", () => {
+      if (name !== activeCategory) renderProducts(name, true);
+    });
     el("filters").append(filter);
   }
   renderProducts("Alle");
@@ -730,7 +733,7 @@ function matchesSearch(product, words) {
   return words.every(word => searchText.includes(word));
 }
 
-function renderProducts(category = activeCategory) {
+function renderProducts(category = activeCategory, fade = false) {
   activeCategory = category;
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
@@ -757,7 +760,16 @@ function renderProducts(category = activeCategory) {
     group.querySelector(".products").append(...products.map(renderProductCard));
     groups.push(group);
   }
-  el("products").replaceChildren(...groups);
+  const results = el("products");
+  catalogFade?.cancel();
+  catalogFade = undefined;
+  results.replaceChildren(...groups);
+  if (fade && groups.length && !reducedMotion.matches) {
+    catalogFade = results.animate([{ opacity: .7 }, { opacity: 1 }], {
+      duration: 200,
+      easing: "ease-out",
+    });
+  }
   el("catalog-count").textContent = articleCount(matches.length);
   el("catalog-empty").hidden = matches.length > 0;
 }
@@ -1147,6 +1159,8 @@ function lockShop() {
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
   galleryViews = [];
   galleryAnimation?.cancel();
+  catalogFade?.cancel();
+  catalogFade = undefined;
   el("canvas-description").value = "";
   canvasEditor.reset();
   clearCanvasError();
@@ -1250,11 +1264,11 @@ if (window.top === window.self) {
   el("unlock-fields").disabled = false;
   el("catalog-search").addEventListener("submit", event => event.preventDefault());
   el("product-query").addEventListener("input", () => renderProducts());
-  el("brand-filter").addEventListener("change", () => renderProducts());
-  el("price-filter").addEventListener("change", () => renderProducts());
+  el("brand-filter").addEventListener("change", () => renderProducts(activeCategory, true));
+  el("price-filter").addEventListener("change", () => renderProducts(activeCategory, true));
   el("reset-catalog").addEventListener("click", () => {
     el("catalog-search").reset();
-    renderProducts("Alle");
+    renderProducts("Alle", true);
     el("product-query").focus();
   });
   for (const [id, category] of [["nav-catalog", "Alle"], ["nav-canvas", "Leinwände"]]) {
