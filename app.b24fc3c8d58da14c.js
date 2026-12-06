@@ -627,18 +627,6 @@ let completedOrder;
 let canvasEditor;
 let canvasDraft;
 
-const productObserver = "IntersectionObserver" in window
-  ? new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      productObserver.unobserve(target);
-      if (reducedMotion.matches || !target.isConnected) continue;
-      target.classList.add("product-entering");
-      target.addEventListener("animationend", () => target.classList.remove("product-entering"), { once: true });
-    }
-  }, { threshold: .12 })
-  : null;
-
 function showShop(contents) {
   catalog = contents;
   el("hero-image").src = contents.hero;
@@ -742,7 +730,7 @@ function matchesSearch(product, words) {
   return words.every(word => searchText.includes(word));
 }
 
-function renderProducts(category = activeCategory, revealProducts = true) {
+function renderProducts(category = activeCategory) {
   activeCategory = category;
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
@@ -769,11 +757,7 @@ function renderProducts(category = activeCategory, revealProducts = true) {
     group.querySelector(".products").append(...products.map(renderProductCard));
     groups.push(group);
   }
-  productObserver?.disconnect();
   el("products").replaceChildren(...groups);
-  if (productObserver && revealProducts && !reducedMotion.matches) {
-    for (const card of el("products").querySelectorAll(".product")) productObserver.observe(card);
-  }
   el("catalog-count").textContent = articleCount(matches.length);
   el("catalog-empty").hidden = matches.length > 0;
 }
@@ -1163,7 +1147,6 @@ function lockShop() {
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
   galleryViews = [];
   galleryAnimation?.cancel();
-  productObserver?.disconnect();
   el("canvas-description").value = "";
   canvasEditor.reset();
   clearCanvasError();
@@ -1266,7 +1249,7 @@ if (window.top === window.self) {
   el("unlock-form").addEventListener("submit", unlockShop);
   el("unlock-fields").disabled = false;
   el("catalog-search").addEventListener("submit", event => event.preventDefault());
-  el("product-query").addEventListener("input", () => renderProducts(activeCategory, false));
+  el("product-query").addEventListener("input", () => renderProducts());
   el("brand-filter").addEventListener("change", () => renderProducts());
   el("price-filter").addEventListener("change", () => renderProducts());
   el("reset-catalog").addEventListener("click", () => {
