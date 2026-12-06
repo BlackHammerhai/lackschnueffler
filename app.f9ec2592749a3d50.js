@@ -606,6 +606,7 @@ async function unlockShop(event) {
 }
 
 const maxQuantity = 99;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const categoryOrder = ["Spraydosen", "Marker", "Sprühköpfe", "Leinwände"];
 const nameCollatorOptions = { numeric: true, sensitivity: "base" };
 let productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
@@ -620,10 +621,23 @@ let activeCategory = "Alle";
 let activeProduct;
 let galleryViews = [];
 let galleryIndex = 0;
+let galleryAnimation;
 let detailQuantity = 1;
 let completedOrder;
 let canvasEditor;
 let canvasDraft;
+
+const productObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      productObserver.unobserve(target);
+      if (reducedMotion.matches || !target.isConnected) continue;
+      target.classList.add("product-entering");
+      target.addEventListener("animationend", () => target.classList.remove("product-entering"), { once: true });
+    }
+  }, { threshold: .12 })
+  : null;
 
 function showShop(contents) {
   catalog = contents;
@@ -728,7 +742,7 @@ function matchesSearch(product, words) {
   return words.every(word => searchText.includes(word));
 }
 
-function renderProducts(category = activeCategory) {
+function renderProducts(category = activeCategory, revealProducts = true) {
   activeCategory = category;
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
@@ -755,7 +769,11 @@ function renderProducts(category = activeCategory) {
     group.querySelector(".products").append(...products.map(renderProductCard));
     groups.push(group);
   }
+  productObserver?.disconnect();
   el("products").replaceChildren(...groups);
+  if (productObserver && revealProducts && !reducedMotion.matches) {
+    for (const card of el("products").querySelectorAll(".product")) productObserver.observe(card);
+  }
   el("catalog-count").textContent = articleCount(matches.length);
   el("catalog-empty").hidden = matches.length > 0;
 }
@@ -852,14 +870,23 @@ function renderProductGallery(product, selectedView = 0) {
   }) : [];
   el("gallery-thumbnails").replaceChildren(...thumbnails);
   el("gallery-controls").hidden = !hasGallery;
-  selectGalleryView(selectedView);
+  selectGalleryView(selectedView, false);
 }
 
-function selectGalleryView(index) {
+function selectGalleryView(index, animate = true) {
   if (!galleryViews.length) return;
+  const direction = Math.sign(index - galleryIndex);
   galleryIndex = (index + galleryViews.length) % galleryViews.length;
   const view = galleryViews[galleryIndex];
-  putProductImage(el("detail-image"), view, productText(activeProduct, "name") + " – " + t(view.label));
+  const image = el("detail-image");
+  galleryAnimation?.cancel();
+  putProductImage(image, view, productText(activeProduct, "name") + " – " + t(view.label));
+  if (animate && direction && !image.hidden && !reducedMotion.matches) {
+    galleryAnimation = image.animate([
+      { opacity: .35, transform: `translateX(${direction * 14}px) scale(.98)` },
+      { opacity: 1, transform: "none" },
+    ], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  }
   el("gallery-caption").textContent = t(view.label) + " · " + (galleryIndex + 1) + " / " + galleryViews.length;
   for (const [position, button] of Array.from(el("gallery-thumbnails").children).entries()) {
     button.setAttribute("aria-pressed", String(position === galleryIndex));
@@ -868,9 +895,20 @@ function selectGalleryView(index) {
 
 function updateDetailQuantity(change) {
   detailQuantity = Math.min(maxQuantity, Math.max(1, detailQuantity + change));
-  el("detail-quantity").textContent = detailQuantity;
+  const amount = el("detail-quantity");
+  amount.textContent = detailQuantity;
+  if (change) animateAmount(amount, change);
   el("detail-minus").disabled = detailQuantity === 1;
   el("detail-plus").disabled = detailQuantity === maxQuantity;
+}
+
+function animateAmount(amount, direction) {
+  for (const animation of amount.getAnimations()) animation.cancel();
+  if (reducedMotion.matches) return;
+  amount.animate([
+    { opacity: .55, transform: `translateY(${Math.sign(direction) * 4}px)` },
+    { opacity: 1, transform: "none" },
+  ], { duration: 180, easing: "ease-out" });
 }
 
 function detailUnitPrice() {
@@ -941,7 +979,7 @@ function showCartNotice(item, quantity, origin) {
     : t("Die Höchstmenge für diesen Artikel ist erreicht.");
   clearTimeout(statusTimer);
   statusTimer = setTimeout(hideCartNotice, 5200);
-  if (!quantity || !origin || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!quantity || !origin || reducedMotion.matches) return;
   playCartFlight(origin, media);
 }
 
@@ -972,7 +1010,7 @@ function playCartFlight(origin, media) {
   animation.onfinish = () => {
     flight.remove();
     cartFlight = undefined;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion.matches) return;
     cartPulse = target.animate([
       { transform: "scale(1)" },
       { transform: "scale(1.17)", offset: .38 },
@@ -1070,6 +1108,7 @@ function createOrderRow(key, item, review) {
   function change(delta) {
     item.quantity = Math.min(maxQuantity, Math.max(1, item.quantity + delta));
     refreshRow();
+    animateAmount(amount, delta);
     updateOrderSummary(false);
   }
 
@@ -1123,6 +1162,8 @@ function lockShop() {
   el("invite").value = "";
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
   galleryViews = [];
+  galleryAnimation?.cancel();
+  productObserver?.disconnect();
   el("canvas-description").value = "";
   canvasEditor.reset();
   clearCanvasError();
@@ -1225,7 +1266,7 @@ if (window.top === window.self) {
   el("unlock-form").addEventListener("submit", unlockShop);
   el("unlock-fields").disabled = false;
   el("catalog-search").addEventListener("submit", event => event.preventDefault());
-  el("product-query").addEventListener("input", () => renderProducts());
+  el("product-query").addEventListener("input", () => renderProducts(activeCategory, false));
   el("brand-filter").addEventListener("change", () => renderProducts());
   el("price-filter").addEventListener("change", () => renderProducts());
   el("reset-catalog").addEventListener("click", () => {
