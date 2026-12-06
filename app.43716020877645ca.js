@@ -22,6 +22,18 @@ const translations = {
   "deine Ideen.": ["your ideas.", "vos idées."],
   "Zum Sortiment": ["Browse products", "Voir le catalogue"],
   "Sortiment filtern": ["Filter products", "Filtrer les produits"],
+  "Produktsuche": ["Search products", "Rechercher des produits"],
+  "Name, Modell oder Stichwort": ["Name, model or keyword", "Nom, modèle ou mot-clé"],
+  "Marke": ["Brand", "Marque"],
+  "Alle Marken": ["All brands", "Toutes les marques"],
+  "Preis": ["Price", "Prix"],
+  "Alle Preise": ["All prices", "Tous les prix"],
+  "Unter 1 €": ["Under €1", "Moins de 1 €"],
+  "1 € bis unter 5 €": ["€1 to under €5", "De 1 € à moins de 5 €"],
+  "5 € bis unter 10 €": ["€5 to under €10", "De 5 € à moins de 10 €"],
+  "Ab 10 €": ["€10 and above", "À partir de 10 €"],
+  "Filter zurücksetzen": ["Reset filters", "Réinitialiser les filtres"],
+  "Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.": ["No products match. Change the search or reset the filters.", "Aucun produit trouvé. Modifiez la recherche ou réinitialisez les filtres."],
   "Produktbilder": ["Product images", "Images du produit"],
   "Vorheriges Produktbild": ["Previous product image", "Image précédente"],
   "Nächstes Produktbild": ["Next product image", "Image suivante"],
@@ -597,6 +609,12 @@ const maxQuantity = 99;
 const categoryOrder = ["Spraydosen", "Marker", "Sprühköpfe", "Leinwände"];
 const nameCollatorOptions = { numeric: true, sensitivity: "base" };
 let productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
+const priceRanges = {
+  budget: [0, 100],
+  low: [100, 500],
+  mid: [500, 1000],
+  high: [1000, Infinity],
+};
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
 let activeProduct;
@@ -610,6 +628,10 @@ let canvasDraft;
 function showShop(contents) {
   catalog = contents;
   el("hero-image").src = contents.hero;
+  const brands = [...new Set(catalog.products.map(product => product.brand).filter(Boolean))];
+  for (const brand of brands.sort(productNameOrder.compare)) {
+    el("brand-filter").append(new Option(brand, brand));
+  }
   const filters = ["Alle", ...catalogCategories()];
   for (const name of filters) {
     const filter = document.createElement("button");
@@ -689,22 +711,53 @@ function putProductImage(image, product, alt = "") {
   image.hidden = false;
 }
 
-function renderProducts(category) {
+const startingPrice = (product) => product.options?.[0]?.cents ?? product.cents;
+
+function normalizeSearch(value) {
+  return value.toLowerCase().replaceAll("ß", "ss").normalize("NFD")
+    .replace(/\p{Mark}+/gu, "").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim();
+}
+
+function matchesSearch(product, words) {
+  if (!words.length) return true;
+  const searchText = normalizeSearch([
+    product.id, product.brand, product.name, product.description, product.category, t(product.category),
+    ...Object.values(product.translations ?? {}).flatMap(({ name, description }) => [name, description]),
+    ...Object.values(product.specs ?? {}).flatMap(values => Object.values(values)),
+  ].join(" "));
+  return words.every(word => searchText.includes(word));
+}
+
+function renderProducts(category = activeCategory) {
   activeCategory = category;
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
   }
+  const query = normalizeSearch(el("product-query").value);
+  const words = query ? query.split(" ") : [];
+  const brand = el("brand-filter").value;
+  const [minimum, maximum] = priceRanges[el("price-filter").value] ?? [0, Infinity];
+  const matches = catalog.products.filter(product => {
+    const price = startingPrice(product);
+    return (category === "Alle" || product.category === category)
+      && (!brand || product.brand === brand)
+      && price >= minimum && price < maximum
+      && matchesSearch(product, words);
+  });
   const categories = category === "Alle" ? catalogCategories() : [category];
-  const groups = categories.map((name) => {
+  const groups = [];
+  for (const name of categories) {
+    const products = matches.filter(product => product.category === name);
+    if (!products.length) continue;
     const group = el("product-group-template").content.cloneNode(true);
     group.querySelector("h3").textContent = t(name);
-    const products = catalog.products
-      .filter((product) => product.category === name)
-      .sort((a, b) => productNameOrder.compare(productText(a, "name"), productText(b, "name")));
+    products.sort((a, b) => productNameOrder.compare(productText(a, "name"), productText(b, "name")));
     group.querySelector(".products").append(...products.map(renderProductCard));
-    return group;
-  });
+    groups.push(group);
+  }
   el("products").replaceChildren(...groups);
+  el("catalog-count").textContent = articleCount(matches.length);
+  el("catalog-empty").hidden = matches.length > 0;
 }
 
 function catalogCategories() {
@@ -719,8 +772,8 @@ function renderProductCard(product) {
   putProductImage(card.querySelector("img"), product);
   card.querySelector("h4").textContent = productText(product, "name");
   card.querySelector(".price").textContent = product.options
-    ? t("ab") + " " + euros(product.options[0].cents)
-    : euros(product.cents);
+    ? t("ab") + " " + euros(startingPrice(product))
+    : euros(startingPrice(product));
   return card;
 }
 
@@ -1074,6 +1127,10 @@ function lockShop() {
   canvasEditor.reset();
   clearCanvasError();
   activeCategory = "Alle";
+  el("catalog-search").reset();
+  el("brand-filter").replaceChildren(el("brand-filter").options[0]);
+  el("catalog-count").textContent = "";
+  el("catalog-empty").hidden = true;
   hideCartNotice();
   cart.clear();
   updateCartBadge();
@@ -1167,6 +1224,15 @@ if (window.top === window.self) {
   });
   el("unlock-form").addEventListener("submit", unlockShop);
   el("unlock-fields").disabled = false;
+  el("catalog-search").addEventListener("submit", event => event.preventDefault());
+  el("product-query").addEventListener("input", () => renderProducts());
+  el("brand-filter").addEventListener("change", () => renderProducts());
+  el("price-filter").addEventListener("change", () => renderProducts());
+  el("reset-catalog").addEventListener("click", () => {
+    el("catalog-search").reset();
+    renderProducts("Alle");
+    el("product-query").focus();
+  });
   for (const [id, category] of [["nav-catalog", "Alle"], ["nav-canvas", "Leinwände"]]) {
     el(id).addEventListener("click", (event) => {
       event.preventDefault();

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-XeeWIPwdZy/Nzk0HL4BzgbSBrIQYZwR/iHAXWMQSMZNfnb0T9wohlcZXvUzZtjhs'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-Q3FgIId2RcoGbpAayGcDUCdzFLotz4wmSVya3sUjzOzFFQg4OvhHogJZrsJucpLS'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
-  <link rel="stylesheet" href="./style.cdd1cc9bfc91720d.css" integrity="sha384-zdHMm/yRcg13L81oCI52Z9hy07KQP+nsbEL4E+PNm3hKH1xdxLCcTMAYVDvbqfGp">
-  <script type="module" src="./app.5de79620fc1d672f.js" integrity="sha384-XeeWIPwdZy/Nzk0HL4BzgbSBrIQYZwR/iHAXWMQSMZNfnb0T9wohlcZXvUzZtjhs"></script>
+  <link rel="stylesheet" href="./style.d10ae166c70d608f.css" integrity="sha384-0QrhZscNYI/x9ot1kkD0bEARbJf6bVg+zsURg6CvzUbk+15Q4V6V/upIdDE+EL6o">
+  <script type="module" src="./app.43716020877645ca.js" integrity="sha384-Q3FgIId2RcoGbpAayGcDUCdzFLotz4wmSVya3sUjzOzFFQg4OvhHogJZrsJucpLS"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -77,6 +77,24 @@
             <h2 id="catalog-title" tabindex="-1">Sortiment</h2>
             <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
           </header>
+          <form id="catalog-search" class="catalog-search" role="search" aria-label="Produktsuche">
+            <div class="catalog-search-fields">
+              <div><label for="product-query">Produktsuche</label><input id="product-query" type="search" placeholder="Name, Modell oder Stichwort" autocomplete="off" maxlength="100"></div>
+              <div><label for="brand-filter">Marke</label><select id="brand-filter"><option value="">Alle Marken</option></select></div>
+              <div><label for="price-filter">Preis</label><select id="price-filter">
+                <option value="">Alle Preise</option>
+                <option value="budget">Unter 1 €</option>
+                <option value="low">1 € bis unter 5 €</option>
+                <option value="mid">5 € bis unter 10 €</option>
+                <option value="high">Ab 10 €</option>
+              </select></div>
+            </div>
+            <div class="catalog-search-summary">
+              <p id="catalog-count" role="status"></p>
+              <button id="reset-catalog" class="line-button" type="button">Filter zurücksetzen</button>
+            </div>
+          </form>
+          <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>
           <div id="products" class="product-groups"></div>
         </section>
       </div>
