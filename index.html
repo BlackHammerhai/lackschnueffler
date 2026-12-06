@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-Tkg/uJVDVWaQ2Xnd9W31inmq9GSTBF97JpLtkwzB/X1FdS2/lo49LUXGzoEuCgun'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-nv3OoRK4ANceml0T6ON/jB8LyraEleP6SFFaI/AKa69iGFw3yISQgmaT5YrGmi2W'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.7f3f3dfde112225e.css" integrity="sha384-fz89/eESIl7g77RdPX5DzkOsf4bsAPTIgHBJo1ERCsciP7ex+Y8rtlc55dEiQVhX">
-  <script type="module" src="./app.4e483fb895435566.js" integrity="sha384-Tkg/uJVDVWaQ2Xnd9W31inmq9GSTBF97JpLtkwzB/X1FdS2/lo49LUXGzoEuCgun"></script>
+  <link rel="stylesheet" href="./style.c789200fc09089df.css" integrity="sha384-x4kgD8CQid+fYuHqinBpzS91o1GTrNbRUKHf2pbO5rdcFnjrlBLsex2wUsR5qURr">
+  <script type="module" src="./app.9efdcea112b800d7.js" integrity="sha384-nv3OoRK4ANceml0T6ON/jB8LyraEleP6SFFaI/AKa69iGFw3yISQgmaT5YrGmi2W"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -96,11 +96,24 @@
                 <option value="high">Ab 10 €</option>
               </select></div>
             </div>
+            <div id="catalog-color-filter" class="catalog-color-filter" role="group" aria-labelledby="catalog-color-label" hidden>
+              <div class="catalog-color-header">
+                <span id="catalog-color-label">Farben</span>
+                <button id="reset-colors" class="line-button" type="button" disabled>Farbauswahl zurücksetzen</button>
+              </div>
+              <div id="catalog-colors" class="catalog-colors"></div>
+            </div>
             <div class="catalog-search-summary">
               <p id="catalog-count" role="status"></p>
               <button id="reset-catalog" class="line-button" type="button">Filter zurücksetzen</button>
             </div>
           </form>
+          <template id="catalog-color-template">
+            <button type="button" class="catalog-color-option" aria-pressed="false">
+              <span class="catalog-color-swatch" aria-hidden="true"></span>
+              <span class="catalog-color-name"></span>
+            </button>
+          </template>
           <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>
           <div id="products" class="product-groups"></div>
         </section>

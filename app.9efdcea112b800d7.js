@@ -33,6 +33,8 @@ const translations = {
   "1 € bis unter 5 €": ["€1 to under €5", "De 1 € à moins de 5 €"],
   "5 € bis unter 10 €": ["€5 to under €10", "De 5 € à moins de 10 €"],
   "Ab 10 €": ["€10 and above", "À partir de 10 €"],
+  "Farben": ["Colours", "Couleurs"],
+  "Farbauswahl zurücksetzen": ["Clear colours", "Effacer les couleurs"],
   "Filter zurücksetzen": ["Reset filters", "Réinitialiser les filtres"],
   "Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.": ["No products match. Change the search or reset the filters.", "Aucun produit trouvé. Modifiez la recherche ou réinitialisez les filtres."],
   "Produktbilder": ["Product images", "Images du produit"],
@@ -641,6 +643,7 @@ const priceRanges = {
 };
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
+const activeColors = new Set();
 let catalogFade;
 let activeProduct;
 let galleryViews = [];
@@ -669,6 +672,7 @@ function showShop(contents) {
     });
     el("filters").append(filter);
   }
+  renderColorOptions();
   renderProducts("Alle");
   renderPhotoCredits();
   el("gate").hidden = true;
@@ -751,6 +755,23 @@ function putProductImage(image, product, alt = "") {
 
 const startingPrice = (product) => product.options?.[0]?.cents ?? product.cents;
 
+function renderColorOptions() {
+  const options = Object.entries(catalog.colors ?? {});
+  const template = el("catalog-color-template").content;
+  for (const [id, color] of options) {
+    const option = template.firstElementChild.cloneNode(true);
+    option.dataset.color = id;
+    option.querySelector(".catalog-color-name").textContent = color[language];
+    option.querySelector(".catalog-color-swatch").style.setProperty("--swatch", color.swatch);
+    option.addEventListener("click", () => {
+      if (!activeColors.delete(id)) activeColors.add(id);
+      renderProducts(activeCategory, true);
+    });
+    el("catalog-colors").append(option);
+  }
+  el("catalog-color-filter").hidden = !options.length;
+}
+
 function normalizeSearch(value) {
   return value.toLowerCase().replaceAll("ß", "ss").normalize("NFD")
     .replace(/\p{Mark}+/gu, "").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim();
@@ -771,6 +792,10 @@ function renderProducts(category = activeCategory, fade = false) {
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
   }
+  for (const button of el("catalog-colors").children) {
+    button.setAttribute("aria-pressed", String(activeColors.has(button.dataset.color)));
+  }
+  el("reset-colors").disabled = !activeColors.size;
   const query = normalizeSearch(el("product-query").value);
   const words = query ? query.split(" ") : [];
   const brand = el("brand-filter").value;
@@ -780,6 +805,7 @@ function renderProducts(category = activeCategory, fade = false) {
     return (category === "Alle" || product.category === category)
       && (!brand || product.brand === brand)
       && price >= minimum && price < maximum
+      && (!activeColors.size || product.colors?.some(color => activeColors.has(color)))
       && matchesSearch(product, words);
   });
   const categories = category === "Alle" ? catalogCategories() : [category];
@@ -1207,7 +1233,10 @@ function lockShop() {
   canvasEditor.reset();
   clearCanvasError();
   activeCategory = "Alle";
+  activeColors.clear();
   el("catalog-search").reset();
+  el("catalog-color-filter").hidden = true;
+  el("catalog-colors").replaceChildren();
   el("brand-filter").replaceChildren(el("brand-filter").options[0]);
   el("catalog-count").textContent = "";
   el("catalog-empty").hidden = true;
@@ -1247,6 +1276,9 @@ function setLanguage(value) {
 
   hideCartNotice();
   for (const filter of el("filters").children) filter.textContent = t(filter.dataset.category);
+  for (const option of el("catalog-colors").children) {
+    option.querySelector(".catalog-color-name").textContent = catalog.colors[option.dataset.color][language];
+  }
   renderProducts(activeCategory);
   renderPhotoCredits();
   if (activeProduct && !el("detail-view").hidden) {
@@ -1307,8 +1339,14 @@ if (window.top === window.self) {
   el("product-query").addEventListener("input", () => renderProducts());
   el("brand-filter").addEventListener("change", () => renderProducts(activeCategory, true));
   el("price-filter").addEventListener("change", () => renderProducts(activeCategory, true));
+  el("reset-colors").addEventListener("click", () => {
+    activeColors.clear();
+    el("catalog-colors").firstElementChild.focus();
+    renderProducts(activeCategory, true);
+  });
   el("reset-catalog").addEventListener("click", () => {
     el("catalog-search").reset();
+    activeColors.clear();
     renderProducts("Alle", true);
     el("product-query").focus();
   });
