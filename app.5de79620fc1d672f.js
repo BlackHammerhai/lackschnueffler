@@ -1,3 +1,194 @@
+const translations = {
+  "Lackschnüffler · Schulshop": ["Lackschnüffler · School shop", "Lackschnüffler · Boutique scolaire"],
+  "Lackschnüffler – Startseite": ["Lackschnüffler – Home", "Lackschnüffler – Accueil"],
+  "Sortiment": ["Catalog", "Catalogue"],
+  "Shop": ["Shop", "Boutique"],
+  "Leinwände": ["Canvases", "Toiles"],
+  "Alle": ["All", "Tous"],
+  "Spraydosen": ["Spray paint", "Peinture en aérosol"],
+  "Marker": ["Markers", "Marqueurs"],
+  "Sprühköpfe": ["Spray caps", "Buses"],
+  "Sprache": ["Language", "Langue"],
+  "Helles oder dunkles Design wechseln": ["Switch between light and dark themes", "Basculer entre le thème clair et sombre"],
+  "Dunkles Design": ["Dark theme", "Thème sombre"],
+  "Abmelden": ["Sign out", "Se déconnecter"],
+  "Zugang zum Shop": ["Access the shop", "Accéder à la boutique"],
+  "Einladungscode": ["Invitation code", "Code d’invitation"],
+  "Shop öffnen": ["Open shop", "Ouvrir la boutique"],
+  "Für die Entschlüsselung des Shops muss JavaScript aktiviert sein.": ["Enable JavaScript to decrypt the shop.", "Activez JavaScript pour déchiffrer la boutique."],
+  "Shop direkt öffnen": ["Open the shop directly", "Ouvrir la boutique directement"],
+  "Der Shop ist in eingebetteten Fenstern gesperrt.": ["The shop is locked in embedded windows.", "La boutique est verrouillée dans les fenêtres intégrées."],
+  "Farbe für": ["Colour for", "De la couleur pour"],
+  "deine Ideen.": ["your ideas.", "vos idées."],
+  "Zum Sortiment": ["Browse products", "Voir le catalogue"],
+  "Sortiment filtern": ["Filter products", "Filtrer les produits"],
+  "Produktbilder": ["Product images", "Images du produit"],
+  "Vorheriges Produktbild": ["Previous product image", "Image précédente"],
+  "Nächstes Produktbild": ["Next product image", "Image suivante"],
+  "Leinwand gestalten": ["Design your canvas", "Personnaliser la toile"],
+  "Motivvorschau": ["Design preview", "Aperçu du motif"],
+  "Die grafische Vorschau ist in diesem Browser nicht verfügbar. Du kannst dein Motiv beschreiben.": ["The design preview is unavailable in this browser. You can describe your design instead.", "L’aperçu est indisponible dans ce navigateur. Vous pouvez décrire votre motif."],
+  "Ziehe Elemente auf die Leinwand oder füge sie unten hinzu.": ["Drag elements onto the canvas or add them below.", "Glissez des éléments sur la toile ou ajoutez-les ci-dessous."],
+  "Elemente hinzufügen": ["Add elements", "Ajouter des éléments"],
+  "Bild hinzufügen": ["Add image", "Ajouter une image"],
+  "Text": ["Text", "Texte"],
+  "Kreis": ["Circle", "Cercle"],
+  "Quadrat": ["Square", "Carré"],
+  "Stern": ["Star", "Étoile"],
+  "Bild": ["Image", "Image"],
+  "Element": ["Element", "Élément"],
+  "Beschriftung": ["Text", "Texte"],
+  "Farbe": ["Colour", "Couleur"],
+  "Größe": ["Size", "Taille"],
+  "Entfernen": ["Remove", "Supprimer"],
+  "Elemente ziehen oder mit den Pfeiltasten verschieben.": ["Drag elements or move them with the arrow keys.", "Glissez les éléments ou déplacez-les avec les touches fléchées."],
+  "Format": ["Format", "Format"],
+  "Motiv": ["Design", "Motif"],
+  "Abstrakt": ["Abstract", "Abstrait"],
+  "Lettering": ["Lettering", "Lettrage"],
+  "Geometrisch": ["Geometric", "Géométrique"],
+  "Farbwelt": ["Palette", "Palette"],
+  "Kräftig und bunt": ["Bold and colourful", "Vif et coloré"],
+  "Schwarz und Weiß": ["Black and white", "Noir et blanc"],
+  "Warme Farben": ["Warm colours", "Couleurs chaudes"],
+  "Beschreibe dein Motiv": ["Describe your design", "Décrivez votre motif"],
+  "Was soll zu sehen sein? Welche Farben oder Schriftzüge wünschst du dir?": ["What should it show? Which colours or lettering would you like?", "Que souhaitez-vous représenter ? Quelles couleurs ou inscriptions voulez-vous ?"],
+  "Ergänze eine Beschreibung, eine Skizze oder ein eigenes Bild. Der Entwurf bleibt in diesem Tab.": ["Add a description, sketch or your own image. The design stays in this tab.", "Ajoutez une description, un croquis ou une image. Le projet reste dans cet onglet."],
+  "Zur Motivvorschau ↓": ["Go to design preview ↓", "Voir l’aperçu du motif ↓"],
+  "Menge": ["Quantity", "Quantité"],
+  "Menge verringern": ["Decrease quantity", "Diminuer la quantité"],
+  "Menge erhöhen": ["Increase quantity", "Augmenter la quantité"],
+  "In den Warenkorb": ["Add to cart", "Ajouter au panier"],
+  "Beispielpreis für die Schulprojekt-Demo.": ["Example price for the school project demo.", "Prix indicatif pour cette démonstration scolaire."],
+  "Produktdetails": ["Product details", "Caractéristiques du produit"],
+  "← Weiter einkaufen": ["← Continue shopping", "← Continuer mes achats"],
+  "Warenkorb": ["Cart", "Panier"],
+  "Dein Warenkorb ist leer.": ["Your cart is empty.", "Votre panier est vide."],
+  "Artikel im Warenkorb": ["Items in cart", "Articles dans le panier"],
+  "Bestellübersicht": ["Order summary", "Récapitulatif de commande"],
+  "Zwischensumme": ["Subtotal", "Sous-total"],
+  "Versand": ["Shipping", "Livraison"],
+  "Entfällt": ["Not applicable", "Sans objet"],
+  "Gesamt (Demo)": ["Total (demo)", "Total (démo)"],
+  "Weiter zur Bestellübersicht": ["Review order", "Vérifier la commande"],
+  "← Zurück zum Warenkorb": ["← Back to cart", "← Retour au panier"],
+  "Testbestellung": ["Demo order", "Commande de démonstration"],
+  "Artikel in der Testbestellung": ["Items in the demo order", "Articles de la commande de démonstration"],
+  "Testbestellung abschließen": ["Complete demo order", "Terminer la commande de démonstration"],
+  "Dies ist eine Demo-Bestellung. Es fallen keine Kosten an und es wird nichts versendet.": ["This is a demo order. There is no charge and nothing will be shipped.", "Ceci est une commande de démonstration. Aucun frais ni aucun envoi."],
+  "Testbestellung abgeschlossen": ["Demo order complete", "Commande de démonstration terminée"],
+  "Es wurde keine Bestellung übermittelt.": ["No order was sent.", "Aucune commande n’a été transmise."],
+  "Zurück zum Sortiment": ["Back to the catalog", "Retour au catalogue"],
+  "Warenkorb öffnen": ["Open cart", "Ouvrir le panier"],
+  "Über diese Demo": ["About this demo", "À propos de cette démo"],
+  "Schulprojekt · Shop-Demo": ["School project · Shop demo", "Projet scolaire · Boutique de démonstration"],
+  "Schließen": ["Close", "Fermer"],
+  "Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.": ["Lackschnüffler UG (haftungsbeschränkt) is a fictional company created for a school project.", "Lackschnüffler UG (haftungsbeschränkt) est une entreprise fictive créée pour un projet scolaire."],
+  "Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Der Warenkorb und deine Leinwandentwürfe bleiben im aktuellen Tab.": ["The catalog is decrypted in your browser. The shop collects no customer or payment data. Your cart and canvas designs stay in this tab.", "Le catalogue est déchiffré dans votre navigateur. La boutique ne collecte aucune donnée client ou de paiement. Votre panier et vos créations restent dans cet onglet."],
+  "Bildnachweise": ["Photo credits", "Crédits photos"],
+  "Sprühdosenfoto von cmophoto.net": ["Spray paint photo by cmophoto.net", "Photo des bombes par cmophoto.net"],
+  "Unsplash-Lizenz": ["Unsplash licence", "Licence Unsplash"],
+  "Motivbeschreibung": ["Design description", "Description du motif"],
+  "Bitte gib einen gültigen Einladungscode ein.": ["Enter a valid invitation code.", "Saisissez un code d’invitation valide."],
+  "Bitte öffne den Shop über HTTPS in einem aktuellen Browser.": ["Open the shop over HTTPS in an up-to-date browser.", "Ouvrez la boutique via HTTPS dans un navigateur à jour."],
+  "Dieser Einladungscode ist ungültig.": ["This invitation code is invalid.", "Ce code d’invitation est invalide."],
+  "Der Shop konnte nicht geöffnet werden. Bitte versuche es erneut.": ["The shop could not be opened. Please try again.", "Impossible d’ouvrir la boutique. Veuillez réessayer."],
+  "Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.": ["Describe your design or add an element to the preview.", "Décrivez votre motif ou ajoutez un élément à l’aperçu."],
+  "ab": ["from", "dès"],
+  "{count} Artikel": ["{count} items", "{count} articles"],
+  "1 Artikel": ["1 item", "1 article"],
+  "Warenkorb, {count}": ["Cart, {count}", "Panier, {count}"],
+  "{quantity} × {name} im Warenkorb.": ["{quantity} × {name} added to your cart.", "{quantity} × {name} ajouté au panier."],
+  "Die Höchstmenge für diesen Artikel ist erreicht.": ["You have reached the maximum quantity for this item.", "La quantité maximale pour cet article est atteinte."],
+  "pro Stück": ["each", "par unité"],
+  "Menge für {name}": ["Quantity for {name}", "Quantité pour {name}"],
+  "Menge verringern: {name}": ["Decrease quantity: {name}", "Diminuer la quantité : {name}"],
+  "Menge erhöhen: {name}": ["Increase quantity: {name}", "Augmenter la quantité : {name}"],
+  "{name} entfernen": ["Remove {name}", "Supprimer {name}"],
+  "Vorderansicht": ["Front view", "Vue de face"],
+  "Gesamtansicht": ["Full view", "Vue d’ensemble"],
+  "Rückansicht": ["Rear view", "Vue arrière"],
+  "Sprühkopf im Detail": ["Nozzle close-up", "Gros plan sur la buse"],
+  "Etikett im Detail": ["Label close-up", "Gros plan sur l’étiquette"],
+  "Deckel im Detail": ["Lid close-up", "Gros plan sur le bouchon"],
+  "Schreibspitze": ["Tip close-up", "Gros plan sur la pointe"],
+  "Düsendetail": ["Nozzle detail", "Détail de la buse"],
+  "Keilspitze": ["Chisel tip", "Pointe biseautée"],
+  "Verschluss im Detail": ["Cap close-up", "Gros plan sur le bouchon"],
+  "Die Vorschau ist nicht verfügbar. Du kannst dein Motiv beschreiben.": ["The preview is unavailable. You can describe your design instead.", "L’aperçu est indisponible. Vous pouvez décrire votre motif."],
+  "In einen Entwurf passen bis zu 12 Elemente.": ["A design can contain up to 12 elements.", "Un motif peut contenir jusqu’à 12 éléments."],
+  "Wähle ein Bild mit höchstens 8 MB.": ["Choose an image up to 8 MB.", "Choisissez une image de 8 Mo maximum."],
+  "Bild wird geöffnet …": ["Opening image…", "Ouverture de l’image…"],
+  "Wähle ein lesbares JPG-, PNG- oder WebP-Bild.": ["Choose a valid JPG, PNG or WebP image.", "Choisissez une image JPG, PNG ou WebP valide."],
+  "Dein Text": ["Your text", "Votre texte"],
+  "Füllmenge": ["Volume", "Volume"],
+  "Farbton": ["Colour", "Teinte"],
+  "Einsatz": ["Use", "Usage"],
+  "Spitze": ["Tip", "Pointe"],
+  "Strich": ["Stroke", "Trait"],
+  "Sprühbild": ["Spray pattern", "Type de jet"],
+  "Farbcode": ["Cap colours", "Couleurs de la buse"],
+  "Finish": ["Finish", "Finition"],
+  "Farbbasis": ["Paint base", "Base"],
+  "Druck": ["Pressure", "Pression"],
+  "Füllung": ["Fill", "Remplissage"],
+  "Bauart": ["Construction", "Conception"],
+  "Formate": ["Sizes", "Formats"],
+  "Personalisierung": ["Personalisation", "Personnalisation"],
+  "Vorschau": ["Preview", "Aperçu"],
+  "Farbausstoß": ["Output", "Débit"],
+  "Effekt": ["Effect", "Effet"],
+  "Ausrichtung": ["Orientation", "Orientation"],
+  "Lieferumfang": ["Contents", "Contenu"],
+};
+
+const languages = { de: "de-DE", en: "en-IE", fr: "fr-FR" };
+const languagePreference = "lackschnueffler.language";
+let language = "de";
+let currency = currencyFormat();
+
+function currencyFormat() {
+  return new Intl.NumberFormat(languages[language], { style: "currency", currency: "EUR" });
+}
+
+function t(key, values = {}) {
+  const copy = Object.hasOwn(translations, key) ? translations[key] : undefined;
+  const localized = copy?.[language === "en" ? 0 : language === "fr" ? 1 : -1] ?? key;
+  return localized.replace(/\{(\w+)\}/g, (original, name) => values[name] ?? original);
+}
+
+function productText(product, field) {
+  return product.translations?.[language]?.[field] ?? product[field];
+}
+
+// Capture original copy once so switching languages never uses already-translated text as a key.
+function collectShellCopy(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const updates = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const source = node.nodeValue.trim();
+    if (Object.hasOwn(translations, source)) {
+      const original = node.nodeValue;
+      updates.push(() => { node.nodeValue = original.replace(source, () => t(source)); });
+    }
+  }
+  for (const element of root.querySelectorAll("[aria-label], [title], [placeholder]")) {
+    for (const attribute of ["aria-label", "title", "placeholder"]) {
+      const source = element.getAttribute(attribute);
+      if (Object.hasOwn(translations, source)) {
+        updates.push(() => element.setAttribute(attribute, t(source)));
+      }
+    }
+  }
+  return updates;
+}
+
+const updateShellCopy = [
+  ...collectShellCopy(document.body),
+  ...[...document.querySelectorAll("template")].flatMap(template => collectShellCopy(template.content)),
+];
+
 const designTools = { text: "Text", circle: "Kreis", square: "Quadrat", star: "Stern", image: "Bild" };
 const objectDragType = "application/x-lackschnueffler-object";
 const maxLayers = 12;
@@ -110,7 +301,7 @@ class CanvasEditor {
     const offset = this.layers.length % 4 * .035;
     const layer = {
       type, image, x: position.x + offset, y: position.y + offset,
-      size: image ? 54 : 28, color: "#262626", text: "Dein Text",
+      size: image ? 54 : 28, color: "#262626", text: t("Dein Text"),
     };
     this.layers.push(layer);
     this.constrain(layer);
@@ -178,9 +369,11 @@ class CanvasEditor {
     this.add("image", position, preview);
   }
 
-  message(text, error = false) {
+  message(text = "", error = false) {
     const field = this.fields["canvas-message"];
-    field.textContent = text;
+    this.messageKey = text;
+    this.messageError = error;
+    field.textContent = t(text);
     field.hidden = !text;
     field.dataset.error = String(error);
   }
@@ -190,7 +383,7 @@ class CanvasEditor {
     field("empty").hidden = this.layers.length > 0;
     field("inspector").hidden = !this.selected;
     field("layer").replaceChildren(...this.layers.map((layer, index) =>
-      new Option(designTools[layer.type] + " " + (index + 1), String(index), false, layer === this.selected)));
+      new Option(t(designTools[layer.type]) + " " + (index + 1), String(index), false, layer === this.selected)));
     if (!this.selected) return;
     field("lettering-field").hidden = this.selected.type !== "text";
     field("object-color-field").hidden = this.selected.type === "image";
@@ -337,8 +530,7 @@ function imageMime(header) {
 }
 
 const el = (id) => document.getElementById(id);
-const money = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
-const euros = (cents) => money.format(cents / 100);
+const euros = (cents) => currency.format(cents / 100);
 const cart = new Map();
 let catalog;
 let statusTimer;
@@ -366,12 +558,12 @@ async function unlockShop(event) {
   field.removeAttribute("aria-invalid");
   if (!/^[A-Za-z0-9_-]{43}$/.test(value)) {
     field.setAttribute("aria-invalid", "true");
-    status.textContent = "Bitte gib einen gültigen Einladungscode ein.";
+    status.textContent = t("Bitte gib einen gültigen Einladungscode ein.");
     field.focus();
     return;
   }
   if (!globalThis.crypto?.subtle) {
-    status.textContent = "Bitte öffne den Shop über HTTPS in einem aktuellen Browser.";
+    status.textContent = t("Bitte öffne den Shop über HTTPS in einem aktuellen Browser.");
     return;
   }
 
@@ -386,7 +578,7 @@ async function unlockShop(event) {
     const invite = payload.invites[hex(digest)];
     if (!invite) {
       field.setAttribute("aria-invalid", "true");
-      status.textContent = "Dieser Einladungscode ist ungültig.";
+      status.textContent = t("Dieser Einladungscode ist ungültig.");
       field.focus();
       return;
     }
@@ -395,7 +587,7 @@ async function unlockShop(event) {
     showShop(JSON.parse(new TextDecoder().decode(contents)));
     field.value = "";
   } catch {
-    status.textContent = "Der Shop konnte nicht geöffnet werden. Bitte versuche es erneut.";
+    status.textContent = t("Der Shop konnte nicht geöffnet werden. Bitte versuche es erneut.");
   } finally {
     button.disabled = false;
   }
@@ -403,7 +595,8 @@ async function unlockShop(event) {
 
 const maxQuantity = 99;
 const categoryOrder = ["Spraydosen", "Marker", "Sprühköpfe", "Leinwände"];
-const productNameOrder = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
+const nameCollatorOptions = { numeric: true, sensitivity: "base" };
+let productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
 let activeProduct;
@@ -422,7 +615,8 @@ function showShop(contents) {
     const filter = document.createElement("button");
     filter.className = "filter";
     filter.type = "button";
-    filter.textContent = name;
+    filter.dataset.category = name;
+    filter.textContent = t(name);
     filter.addEventListener("click", () => renderProducts(name));
     el("filters").append(filter);
   }
@@ -498,15 +692,15 @@ function putProductImage(image, product, alt = "") {
 function renderProducts(category) {
   activeCategory = category;
   for (const button of el("filters").children) {
-    button.setAttribute("aria-pressed", String(button.textContent === category));
+    button.setAttribute("aria-pressed", String(button.dataset.category === category));
   }
   const categories = category === "Alle" ? catalogCategories() : [category];
   const groups = categories.map((name) => {
     const group = el("product-group-template").content.cloneNode(true);
-    group.querySelector("h3").textContent = name;
+    group.querySelector("h3").textContent = t(name);
     const products = catalog.products
       .filter((product) => product.category === name)
-      .sort((a, b) => productNameOrder.compare(a.name, b.name));
+      .sort((a, b) => productNameOrder.compare(productText(a, "name"), productText(b, "name")));
     group.querySelector(".products").append(...products.map(renderProductCard));
     return group;
   });
@@ -523,9 +717,9 @@ function renderProductCard(product) {
   const card = el("product-template").content.cloneNode(true);
   card.querySelector("a").href = productHref(product);
   putProductImage(card.querySelector("img"), product);
-  card.querySelector("h4").textContent = product.name;
+  card.querySelector("h4").textContent = productText(product, "name");
   card.querySelector(".price").textContent = product.options
-    ? "ab " + euros(product.options[0].cents)
+    ? t("ab") + " " + euros(product.options[0].cents)
     : euros(product.cents);
   return card;
 }
@@ -543,7 +737,7 @@ function renderPhotoCredits() {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = product.sourceName;
-    row.append(product.name + " · ", link);
+    row.append(productText(product, "name") + " · ", link);
     credits.push(row);
   }
   el("photo-credits").replaceChildren(...credits);
@@ -553,10 +747,7 @@ function renderDetail(product) {
   activeProduct = product;
   detailQuantity = 1;
   el("detail-form").reset();
-  el("detail-crumb").textContent = product.category;
-  el("detail-category").textContent = product.category;
-  el("detail-title").textContent = product.name;
-  el("detail-description").textContent = product.description;
+  renderProductCopy(product);
   renderProductGallery(product);
 
   el("canvas-options").hidden = !product.options;
@@ -572,7 +763,25 @@ function renderDetail(product) {
   updateDetailPrice();
 }
 
-function renderProductGallery(product) {
+function renderProductCopy(product) {
+  el("detail-crumb").textContent = t(product.category);
+  el("detail-category").textContent = t(product.category);
+  el("detail-title").textContent = productText(product, "name");
+  el("detail-description").textContent = productText(product, "description");
+  const rows = Object.entries(product.specs ?? {}).map(([label, values]) => {
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = t(label);
+    description.textContent = values[language] ?? values.de;
+    row.append(term, description);
+    return row;
+  });
+  el("spec-values").replaceChildren(...rows);
+  el("product-specs").hidden = !rows.length;
+}
+
+function renderProductGallery(product, selectedView = 0) {
   const firstLabel = product.category === "Spraydosen" ? "Vorderansicht" : "Gesamtansicht";
   galleryViews = [{ label: firstLabel, image: product.image }, ...(product.views ?? [])];
   const hasGallery = galleryViews.length > 1;
@@ -581,7 +790,7 @@ function renderProductGallery(product) {
     const image = document.createElement("img");
     button.type = "button";
     button.className = "gallery-thumb";
-    button.setAttribute("aria-label", view.label);
+    button.setAttribute("aria-label", t(view.label));
     button.setAttribute("aria-controls", "detail-image");
     putProductImage(image, view);
     button.append(image);
@@ -590,15 +799,15 @@ function renderProductGallery(product) {
   }) : [];
   el("gallery-thumbnails").replaceChildren(...thumbnails);
   el("gallery-controls").hidden = !hasGallery;
-  selectGalleryView(0);
+  selectGalleryView(selectedView);
 }
 
 function selectGalleryView(index) {
   if (!galleryViews.length) return;
   galleryIndex = (index + galleryViews.length) % galleryViews.length;
   const view = galleryViews[galleryIndex];
-  putProductImage(el("detail-image"), view, activeProduct.name + " – " + view.label);
-  el("gallery-caption").textContent = view.label + " · " + (galleryIndex + 1) + " / " + galleryViews.length;
+  putProductImage(el("detail-image"), view, productText(activeProduct, "name") + " – " + t(view.label));
+  el("gallery-caption").textContent = t(view.label) + " · " + (galleryIndex + 1) + " / " + galleryViews.length;
   for (const [position, button] of Array.from(el("gallery-thumbnails").children).entries()) {
     button.setAttribute("aria-pressed", String(position === galleryIndex));
   }
@@ -636,7 +845,7 @@ function clearCanvasError() {
 
 function requireCanvasDesign() {
   const error = el("canvas-description-error");
-  error.textContent = "Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.";
+  error.textContent = t("Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.");
   error.hidden = false;
   const description = el("canvas-description");
   description.setAttribute("aria-invalid", "true");
@@ -675,8 +884,8 @@ function showCartNotice(item, quantity, origin) {
   putProductImage(media.querySelector("img"), quantity ? image : undefined);
   el("cart-notice").hidden = false;
   el("shop-status").textContent = quantity
-    ? quantity + " × " + item.product.name + " im Warenkorb."
-    : "Die Höchstmenge für diesen Artikel ist erreicht.";
+    ? t("{quantity} × {name} im Warenkorb.", { quantity, name: productText(item.product, "name") })
+    : t("Die Höchstmenge für diesen Artikel ist erreicht.");
   clearTimeout(statusTimer);
   statusTimer = setTimeout(hideCartNotice, 5200);
   if (!quantity || !origin || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -739,7 +948,7 @@ function hideCartNotice() {
   putProductImage(el("cart-notice-media").querySelector("img"));
 }
 
-const articleCount = (count) => count + " Artikel";
+const articleCount = (count) => count === 1 ? t("1 Artikel") : t("{count} Artikel", { count });
 
 function cartTotals() {
   let total = 0;
@@ -753,7 +962,7 @@ function cartTotals() {
 
 function updateCartBadge(summary = cartTotals()) {
   el("cart-count").textContent = summary.count;
-  el("open-cart").setAttribute("aria-label", "Warenkorb, " + articleCount(summary.count));
+  el("open-cart").setAttribute("aria-label", t("Warenkorb, {count}", { count: articleCount(summary.count) }));
 }
 
 function renderOrderList(review) {
@@ -775,11 +984,11 @@ function createOrderRow(key, item, review) {
   }
   const title = row.querySelector(".order-product");
   title.href = productHref(item.product);
-  title.textContent = item.product.name;
+  title.textContent = productText(item.product, "name");
   const variant = row.querySelector(".order-variant");
-  variant.textContent = item.variant || item.product.category;
+  variant.textContent = item.variant ? item.variant.split(" · ").map(value => t(value)).join(" · ") : t(item.product.category);
   const unit = row.querySelector(".order-unit");
-  unit.textContent = review ? item.quantity + " × " + euros(item.cents) : euros(item.cents) + " pro Stück";
+  unit.textContent = review ? item.quantity + " × " + euros(item.cents) : euros(item.cents) + " " + t("pro Stück");
   const lineTotal = row.querySelector(".row-total");
   lineTotal.textContent = euros(item.cents * item.quantity);
   if (review) {
@@ -790,13 +999,13 @@ function createOrderRow(key, item, review) {
   const stepper = document.createElement("div");
   stepper.className = "stepper";
   stepper.setAttribute("role", "group");
-  stepper.setAttribute("aria-label", "Menge für " + item.product.name);
+  stepper.setAttribute("aria-label", t("Menge für {name}", { name: productText(item.product, "name") }));
   const amount = document.createElement("output");
-  const minus = stepperButton("−", "Menge verringern: " + item.product.name, () => change(-1));
-  const plus = stepperButton("+", "Menge erhöhen: " + item.product.name, () => change(1));
+  const minus = stepperButton("−", t("Menge verringern: {name}", { name: productText(item.product, "name") }), () => change(-1));
+  const plus = stepperButton("+", t("Menge erhöhen: {name}", { name: productText(item.product, "name") }), () => change(1));
   const remove = row.querySelector(".remove-item");
   remove.hidden = false;
-  remove.setAttribute("aria-label", item.product.name + " entfernen");
+  remove.setAttribute("aria-label", t("{name} entfernen", { name: productText(item.product, "name") }));
   remove.addEventListener("click", () => {
     const next = row.nextElementSibling ?? row.previousElementSibling;
     cart.delete(key);
@@ -869,7 +1078,7 @@ function lockShop() {
   cart.clear();
   updateCartBadge();
   el("info").close();
-  for (const id of ["filters", "products", "cart-items", "review-items", "canvas-size", "photo-credits", "gallery-thumbnails", "gallery-caption"]) el(id).replaceChildren();
+  for (const id of ["filters", "products", "cart-items", "review-items", "canvas-size", "photo-credits", "gallery-thumbnails", "gallery-caption", "spec-values"]) el(id).replaceChildren();
   for (const id of ["detail-crumb", "detail-category", "detail-title", "detail-price", "detail-description",
     "cart-subtotal", "cart-total", "review-subtotal", "review-total", "success-summary"]) el(id).textContent = "";
   putProductImage(el("detail-image"));
@@ -886,7 +1095,55 @@ function setTheme(dark) {
   el("theme-toggle").setAttribute("aria-checked", String(dark));
 }
 
+function setLanguage(value) {
+  if (!Object.hasOwn(languages, value)) return;
+  language = value;
+  document.documentElement.lang = value;
+  el("shop-language").value = value;
+  document.title = t("Lackschnüffler · Schulshop");
+  currency = currencyFormat();
+  productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
+  for (const update of updateShellCopy) update();
+  el("unlock-message").textContent = "";
+  el("invite").removeAttribute("aria-invalid");
+  updateCartBadge();
+  if (!catalog) return;
+
+  hideCartNotice();
+  for (const filter of el("filters").children) filter.textContent = t(filter.dataset.category);
+  renderProducts(activeCategory);
+  renderPhotoCredits();
+  if (activeProduct && !el("detail-view").hidden) {
+    renderProductCopy(activeProduct);
+    renderProductGallery(activeProduct, galleryIndex);
+    el("detail-price").textContent = euros(detailUnitPrice());
+    if (!el("canvas-description-error").hidden) {
+      el("canvas-description-error").textContent = t("Beschreibe dein Motiv oder füge der Vorschau ein Element hinzu.");
+    }
+    canvasEditor.refreshInspector();
+    canvasEditor.message(canvasEditor.messageKey, canvasEditor.messageError);
+  }
+  if (!el("cart-view").hidden) renderOrderList(false);
+  if (!el("review-view").hidden) renderOrderList(true);
+  if (completedOrder && !el("success-view").hidden) {
+    el("success-summary").textContent = articleCount(completedOrder.count) + " · " + euros(completedOrder.total);
+  }
+}
+
 if (window.top === window.self) {
+  try {
+    setLanguage(localStorage.getItem(languagePreference) ?? "de");
+  } catch {
+    setLanguage("de");
+  }
+  el("shop-language").addEventListener("change", (event) => {
+    setLanguage(event.target.value);
+    try {
+      localStorage.setItem(languagePreference, language);
+    } catch {
+      // The current page still uses the selected language.
+    }
+  });
   canvasEditor = new CanvasEditor(clearCanvasError);
   el("canvas-description").addEventListener("input", clearCanvasError);
   el("show-canvas-editor").addEventListener("click", () => {
@@ -960,6 +1217,7 @@ if (window.top === window.self) {
     if (catalog) lockShop();
   });
 } else {
+  el("shop-language").disabled = true;
   el("gate").hidden = true;
   el("frame-notice").hidden = false;
 }

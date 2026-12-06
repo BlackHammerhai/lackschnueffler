@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-38TI5wQwGRcZnKj4vQpx2cInykrXugGUk8hfZQGhJcH/KdqYf0sfFuYl/XWXCwl+'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-XeeWIPwdZy/Nzk0HL4BzgbSBrIQYZwR/iHAXWMQSMZNfnb0T9wohlcZXvUzZtjhs'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
-  <link rel="stylesheet" href="./style.0fa96cc40b2db5f0.css" integrity="sha384-D6lsxAsttfAF2q/J3TfILOH/MoiS5w0FibKXpOnuJbe6qsuK5HiHxSwE3SuqOFh2">
-  <script type="module" src="./app.dfc4c8e704301917.js" integrity="sha384-38TI5wQwGRcZnKj4vQpx2cInykrXugGUk8hfZQGhJcH/KdqYf0sfFuYl/XWXCwl+"></script>
+  <link rel="stylesheet" href="./style.cdd1cc9bfc91720d.css" integrity="sha384-zdHMm/yRcg13L81oCI52Z9hy07KQP+nsbEL4E+PNm3hKH1xdxLCcTMAYVDvbqfGp">
+  <script type="module" src="./app.5de79620fc1d672f.js" integrity="sha384-XeeWIPwdZy/Nzk0HL4BzgbSBrIQYZwR/iHAXWMQSMZNfnb0T9wohlcZXvUzZtjhs"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -20,6 +20,11 @@
       <a href="#sortiment" id="nav-catalog">Sortiment</a>
       <a href="#sortiment" id="nav-canvas">Leinwände</a>
     </nav>
+    <select id="shop-language" class="language-select" aria-label="Sprache">
+      <option value="de" lang="de">DE</option>
+      <option value="en" lang="en">EN</option>
+      <option value="fr" lang="fr">FR</option>
+    </select>
     <div class="header-tools">
       <button id="theme-toggle" class="theme-toggle" type="button" role="switch" title="Helles oder dunkles Design wechseln" aria-label="Dunkles Design" aria-checked="false" disabled>
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>
@@ -124,8 +129,8 @@
             <form id="detail-form">
               <fieldset id="canvas-options" class="canvas-options" hidden>
                 <div><label for="canvas-size">Format</label><select id="canvas-size"></select></div>
-                <div><label for="canvas-motif">Motiv</label><select id="canvas-motif"><option>Abstrakt</option><option>Lettering</option><option>Geometrisch</option></select></div>
-                <div><label for="canvas-color">Farbwelt</label><select id="canvas-color"><option>Kräftig und bunt</option><option>Schwarz und Weiß</option><option>Warme Farben</option></select></div>
+                <div><label for="canvas-motif">Motiv</label><select id="canvas-motif"><option value="Abstrakt">Abstrakt</option><option value="Lettering">Lettering</option><option value="Geometrisch">Geometrisch</option></select></div>
+                <div><label for="canvas-color">Farbwelt</label><select id="canvas-color"><option value="Kräftig und bunt">Kräftig und bunt</option><option value="Schwarz und Weiß">Schwarz und Weiß</option><option value="Warme Farben">Warme Farben</option></select></div>
                 <div class="canvas-description">
                   <label for="canvas-description">Beschreibe dein Motiv</label>
                   <textarea id="canvas-description" rows="4" maxlength="1000" placeholder="Was soll zu sehen sein? Welche Farben oder Schriftzüge wünschst du dir?" aria-describedby="canvas-description-hint"></textarea>
@@ -144,6 +149,10 @@
               </div>
             </form>
             <p class="demo-note">Beispielpreis für die Schulprojekt-Demo.</p>
+            <section id="product-specs" class="product-specs" aria-labelledby="product-specs-title" hidden>
+              <h2 id="product-specs-title">Produktdetails</h2>
+              <dl id="spec-values"></dl>
+            </section>
           </div>
         </div>
       </section>
