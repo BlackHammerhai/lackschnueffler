@@ -184,9 +184,15 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .success-panel { max-width: 46rem; margin-inline: auto; text-align: center; }
 .success-panel h1 { font-size: clamp(3rem, 6.1vw, 5.2rem); }
 .success-panel svg { width: 2.1rem; height: 2.1rem; margin: 0 auto .9rem; }
-.cart-notice { position: fixed; z-index: 4; bottom: 1.1rem; right: var(--gutter); width: min(22rem, calc(100vw - var(--gutter) * 2)); padding: .85rem 1.15rem; border: 1px solid var(--ink); box-shadow: 0 .6rem 1.8rem #0002; color: var(--button-text); background: var(--ink); animation: reveal .26s var(--ease) both; }
-.cart-notice p { margin: 0; font-weight: 600; }
+.cart-notice { position: fixed; z-index: 4; bottom: 1.1rem; right: var(--gutter); display: flex; align-items: center; gap: .8rem; width: min(22rem, calc(100% - var(--gutter) * 2)); min-height: 4.65rem; padding: .7rem .85rem; border: 1px solid var(--ink); box-shadow: 0 .6rem 1.8rem #0003; color: var(--button-text); background: var(--ink); animation: notice-in .24s var(--ease) both; }
+.cart-notice-media { position: relative; display: grid; place-items: center; flex: none; width: 3.25rem; aspect-ratio: 1; background: var(--media); }
+.cart-notice-media img { position: absolute; width: 82%; height: 82%; object-fit: contain; }
+.cart-notice-media .canvas-mark { box-shadow: .15rem .15rem 0 #c6c3be; border-width: 1px; }
+.cart-notice-media:has(img:not([hidden])) .canvas-mark { display: none; }
+.cart-notice-copy { min-width: 0; }
+.cart-notice p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .cart-notice a { display: inline-block; margin-top: .18rem; font-size: .88rem; }
+.cart-flight { position: fixed; inset: 0 auto auto 0; z-index: 5; border: 1px solid var(--line-strong); box-shadow: 0 .4rem 1rem #0003; pointer-events: none; }
 .footer { min-height: 3.65rem; display: flex; justify-content: space-between; align-items: center; gap: .65rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
 dialog { width: min(92%, 41rem); max-height: 86svh; overflow: auto; padding: clamp(1.2rem, 3.8vw, 2.4rem); background: var(--bg); color: var(--ink); border: 1px solid var(--ink); }
 dialog[open] { animation: reveal .24s var(--ease) both; }
@@ -198,6 +204,10 @@ dialog summary { cursor: pointer; font-weight: 650; }
 @keyframes reveal {
   from { opacity: 0; transform: translateY(.5rem); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes notice-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @media (max-width: 850px) {
   .products { grid-template-columns: repeat(3, minmax(0, 1fr)); }

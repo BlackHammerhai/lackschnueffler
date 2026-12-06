@@ -342,6 +342,8 @@ const euros = (cents) => money.format(cents / 100);
 const cart = new Map();
 let catalog;
 let statusTimer;
+let cartFlight;
+let cartPulse;
 
 const decode = (value) => Uint8Array.fromBase64
   ? Uint8Array.fromBase64(value, { alphabet: "base64url" })
@@ -662,26 +664,79 @@ function addDetailToCart(event) {
   item.quantity += quantity;
   cart.set(key, item);
   updateCartBadge();
-  showCartNotice(quantity
-    ? activeProduct.name + " im Warenkorb."
-    : "Die Höchstmenge für diesen Artikel ist erreicht.");
+  showCartNotice(item, quantity, event.submitter);
 }
 
-function showCartNotice(message) {
+function showCartNotice(item, quantity, origin) {
+  stopCartMotion();
+  const media = el("cart-notice-media");
+  media.hidden = !quantity;
+  const image = item.preview ? { image: item.preview } : item.product;
+  putProductImage(media.querySelector("img"), quantity ? image : undefined);
   el("cart-notice").hidden = false;
-  el("shop-status").textContent = message;
+  el("shop-status").textContent = quantity
+    ? quantity + " × " + item.product.name + " im Warenkorb."
+    : "Die Höchstmenge für diesen Artikel ist erreicht.";
   clearTimeout(statusTimer);
   statusTimer = setTimeout(hideCartNotice, 5200);
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el("cart-count").animate([{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }],
-      { duration: 300, easing: "ease-out" });
+  if (!quantity || !origin || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  playCartFlight(origin, media);
+}
+
+function playCartFlight(origin, media) {
+  const start = origin.getBoundingClientRect();
+  const bag = el("open-cart").getBoundingClientRect();
+  const bagVisible = bag.top >= 0 && bag.bottom <= window.innerHeight;
+  const target = bagVisible ? el("open-cart") : media;
+  const end = target.getBoundingClientRect();
+  const center = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+  const from = center(start);
+  const to = center(end);
+  const flight = media.cloneNode(true);
+  flight.removeAttribute("id");
+  flight.classList.add("cart-flight");
+  el("shop").append(flight);
+  const half = flight.getBoundingClientRect().width / 2;
+  const transform = (x, y, scale, angle) =>
+    `translate(${x - half}px, ${y - half}px) rotate(${angle}deg) scale(${scale})`;
+  const arcX = from.x + (to.x - from.x) * .38;
+  const arcY = Math.max(half, from.y + (to.y - from.y) * .48 - 72);
+  const animation = flight.animate([
+    { transform: transform(from.x, from.y, .55, -10), opacity: 0 },
+    { transform: transform(arcX, arcY, 1.08, -8), opacity: 1, offset: .40 },
+    { transform: transform(to.x, to.y, .28, 8), opacity: 0 },
+  ], { duration: 560, easing: "cubic-bezier(.3, .15, .25, 1)" });
+  cartFlight = { element: flight, animation };
+  animation.onfinish = () => {
+    flight.remove();
+    cartFlight = undefined;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cartPulse = target.animate([
+      { transform: "scale(1)" },
+      { transform: "scale(1.17)", offset: .38 },
+      { transform: "scale(.96)", offset: .68 },
+      { transform: "scale(1)" },
+    ], { duration: 320, easing: "ease-out" });
+  };
+}
+
+function stopCartMotion() {
+  if (cartFlight) {
+    cartFlight.animation.onfinish = null;
+    cartFlight.animation.cancel();
+    cartFlight.element.remove();
+    cartFlight = undefined;
   }
+  cartPulse?.cancel();
+  cartPulse = undefined;
 }
 
 function hideCartNotice() {
+  stopCartMotion();
   clearTimeout(statusTimer);
   el("cart-notice").hidden = true;
   el("shop-status").textContent = "";
+  putProductImage(el("cart-notice-media").querySelector("img"));
 }
 
 const articleCount = (count) => count + " Artikel";
