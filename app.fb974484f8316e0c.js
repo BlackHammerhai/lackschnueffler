@@ -400,6 +400,8 @@ async function unlockShop(event) {
 }
 
 const maxQuantity = 99;
+const categoryOrder = ["Spraydosen", "Marker", "Sprühköpfe", "Leinwände"];
+const productNameOrder = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
 let activeProduct;
@@ -411,7 +413,7 @@ let canvasDraft;
 function showShop(contents) {
   catalog = contents;
   el("hero-image").src = contents.hero;
-  const filters = ["Alle", ...new Set(contents.products.map((product) => product.category))];
+  const filters = ["Alle", ...catalogCategories()];
   for (const name of filters) {
     const filter = document.createElement("button");
     filter.className = "filter";
@@ -494,18 +496,34 @@ function renderProducts(category) {
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.textContent === category));
   }
-  const products = catalog.products.filter((product) => category === "Alle" || product.category === category);
-  const items = products.map((product) => {
-    const card = el("product-template").content.cloneNode(true);
-    card.querySelector("a").href = productHref(product);
-    putProductImage(card.querySelector("img"), product);
-    card.querySelector("h3").textContent = product.name;
-    card.querySelector(".price").textContent = product.options
-      ? "ab " + euros(product.options[0].cents)
-      : euros(product.cents);
-    return card;
+  const categories = category === "Alle" ? catalogCategories() : [category];
+  const groups = categories.map((name) => {
+    const group = el("product-group-template").content.cloneNode(true);
+    group.querySelector("h3").textContent = name;
+    const products = catalog.products
+      .filter((product) => product.category === name)
+      .sort((a, b) => productNameOrder.compare(a.name, b.name));
+    group.querySelector(".products").append(...products.map(renderProductCard));
+    return group;
   });
-  el("products").replaceChildren(...items);
+  el("products").replaceChildren(...groups);
+}
+
+function catalogCategories() {
+  const available = new Set(catalog.products.map((product) => product.category));
+  const known = categoryOrder.filter((category) => available.delete(category));
+  return [...known, ...[...available].sort(productNameOrder.compare)];
+}
+
+function renderProductCard(product) {
+  const card = el("product-template").content.cloneNode(true);
+  card.querySelector("a").href = productHref(product);
+  putProductImage(card.querySelector("img"), product);
+  card.querySelector("h4").textContent = product.name;
+  card.querySelector(".price").textContent = product.options
+    ? "ab " + euros(product.options[0].cents)
+    : euros(product.cents);
+  return card;
 }
 
 function renderPhotoCredits() {

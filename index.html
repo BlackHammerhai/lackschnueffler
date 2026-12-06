@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-enqAKSBybhqta/3rozH+fcyNVsybf7wRCaNK0ER60CQjMwctNgyz2JmJjQWQT2VX'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-+5dEhPgxbgzidKRDa9Z8TeKM2Pm3RES+20/v5n2kMw6ADLCsggC2qtvjwQ/3XONT'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
-  <link rel="stylesheet" href="./style.32a44b2ddc5b2b8c.css" integrity="sha384-MqRLLdxbK4wVxM0MqgDUNHq3cMC5VZutAbLLonH3/WoQDWm5w0ZmOw3aR8WShin0">
-  <script type="module" src="./app.7a7a802920726e1a.js" integrity="sha384-enqAKSBybhqta/3rozH+fcyNVsybf7wRCaNK0ER60CQjMwctNgyz2JmJjQWQT2VX"></script>
+  <link rel="stylesheet" href="./style.96cad958e70de190.css" integrity="sha384-lsrZWOcN4ZDsXfYBxh13SvY8+1si+du3QdHk4lo2DwZd2mJTKt6aWO4sIXp8zIbU">
+  <script type="module" src="./app.fb974484f8316e0c.js" integrity="sha384-+5dEhPgxbgzidKRDa9Z8TeKM2Pm3RES+20/v5n2kMw6ADLCsggC2qtvjwQ/3XONT"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -72,7 +72,7 @@
             <h2 id="catalog-title" tabindex="-1">Sortiment</h2>
             <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
           </header>
-          <div id="products" class="products"></div>
+          <div id="products" class="product-groups"></div>
         </section>
       </div>
 
@@ -217,12 +217,19 @@
     </details>
   </dialog>
 
+  <template id="product-group-template">
+    <section class="product-group">
+      <h3></h3>
+      <div class="products"></div>
+    </section>
+  </template>
+
   <template id="product-template">
     <article class="product">
       <a class="product-link">
         <div class="product-media"><img alt="" decoding="async" loading="lazy" hidden><div class="canvas-mark" aria-hidden="true"></div></div>
         <div class="product-body">
-          <h3></h3>
+          <h4></h4>
           <div class="card-bottom"><span class="price"></span><span class="card-arrow" aria-hidden="true">→</span></div>
         </div>
       </a>
