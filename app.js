@@ -233,6 +233,8 @@ function lockShop() {
 el("nav-catalog").addEventListener("click", () => renderProducts("Alle"));
 el("nav-canvas").addEventListener("click", () => renderProducts("Leinwände"));
 el("open-cart").addEventListener("click", () => {
+  clearTimeout(statusTimer);
+  el("shop-status").classList.remove("visible");
   renderCart();
   el("cart").showModal();
 });
