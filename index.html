@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-nv3OoRK4ANceml0T6ON/jB8LyraEleP6SFFaI/AKa69iGFw3yISQgmaT5YrGmi2W'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-Jmlf1QU9S4S9toK/mNyMd6WezErjebhfeyE9zJ7sdIAky3XpoB52rglKCy51+93O'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.c789200fc09089df.css" integrity="sha384-x4kgD8CQid+fYuHqinBpzS91o1GTrNbRUKHf2pbO5rdcFnjrlBLsex2wUsR5qURr">
-  <script type="module" src="./app.9efdcea112b800d7.js" integrity="sha384-nv3OoRK4ANceml0T6ON/jB8LyraEleP6SFFaI/AKa69iGFw3yISQgmaT5YrGmi2W"></script>
+  <link rel="stylesheet" href="./style.08d66fa21aa57a31.css" integrity="sha384-CNZvohqlejGII0O4wg6Ua6AwDRHRQ8G0+gFxGeMJzXW44EWSkMEqSTUnimI/5roE">
+  <script type="module" src="./app.26695fd5053d4b84.js" integrity="sha384-Jmlf1QU9S4S9toK/mNyMd6WezErjebhfeyE9zJ7sdIAky3XpoB52rglKCy51+93O"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -84,9 +84,16 @@
             <h2 id="catalog-title" tabindex="-1">Sortiment</h2>
             <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
           </header>
+          <details id="recent" hidden>
+            <summary><span>Zuletzt angesehen</span> <span id="recent-count"></span></summary>
+            <div id="recent-products"></div>
+            <button type="button" class="line-button" id="clear-recent">Verlauf löschen</button>
+          </details>
           <form id="catalog-search" class="catalog-search" role="search" aria-label="Produktsuche">
             <div class="catalog-search-fields">
-              <div><label for="product-query">Produktsuche</label><input id="product-query" type="search" placeholder="Name, Modell oder Stichwort" autocomplete="off" maxlength="100"></div>
+              <div class="query-field"><label for="product-query">Produktsuche</label><input id="product-query" type="search" placeholder="Name, Modell oder Stichwort" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+                <div id="suggestions" role="listbox" aria-label="Suchvorschläge" hidden></div>
+              </div>
               <div><label for="brand-filter">Marke</label><select id="brand-filter"><option value="">Alle Marken</option></select></div>
               <div><label for="price-filter">Preis</label><select id="price-filter">
                 <option value="">Alle Preise</option>
@@ -95,19 +102,47 @@
                 <option value="mid">5 € bis unter 10 €</option>
                 <option value="high">Ab 10 €</option>
               </select></div>
+              <div><label for="catalog-sort">Sortierung</label><select id="catalog-sort">
+                <option value="">Nach Kategorie</option>
+                <option value="name">Name A–Z</option>
+                <option value="brand">Marke A–Z</option>
+                <option value="asc">Preis aufsteigend</option>
+                <option value="desc">Preis absteigend</option>
+              </select></div>
             </div>
+            <div id="spec-filters"></div>
             <div id="catalog-color-filter" class="catalog-color-filter" role="group" aria-labelledby="catalog-color-label" hidden>
               <div class="catalog-color-header">
                 <span id="catalog-color-label">Farben</span>
                 <button id="reset-colors" class="line-button" type="button" disabled>Farbauswahl zurücksetzen</button>
               </div>
+              <div class="color-tools" id="color-tools">
+                <label for="color-picker">Wunschfarbe</label>
+                <input type="color" id="color-picker" value="#ce493a">
+                <button type="button" class="line-button" id="match-color">Ähnlichste Farbe finden</button>
+                <span id="match-result" role="status"></span>
+              </div>
               <div id="catalog-colors" class="catalog-colors"></div>
             </div>
             <div class="catalog-search-summary">
+              <button id="favorites-only" class="catalog-color-option" type="button" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21 3.5 12.5C-3 5.5 6-1 12 5.5 18-1 27 5.5 20.5 12.5Z"/></svg><span>Favoriten</span> <span id="favorite-count">0</span></button>
               <p id="catalog-count" role="status"></p>
               <button id="reset-catalog" class="line-button" type="button">Filter zurücksetzen</button>
             </div>
+            <div id="active-filters" role="group" aria-label="Aktive Filter"></div>
           </form>
+          <section id="palette" aria-labelledby="palette-heading" hidden>
+            <div class="palette-heading">
+              <h3 id="palette-heading" tabindex="-1">Meine Palette</h3>
+              <button type="button" class="line-button" id="clear-palette">Palette leeren</button>
+            </div>
+            <ul id="palette-items"></ul>
+            <div class="palette-actions">
+              <span id="palette-total" role="status"></span>
+              <button type="button" id="buy-palette" class="primary">Palette in den Warenkorb</button>
+            </div>
+            <p id="palette-error" role="alert" hidden>Die Höchstmenge für diesen Artikel ist erreicht.</p>
+          </section>
           <template id="catalog-color-template">
             <button type="button" class="catalog-color-option" aria-pressed="false">
               <span class="catalog-color-swatch" aria-hidden="true"></span>
@@ -115,6 +150,7 @@
             </button>
           </template>
           <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>
+          <div class="palette-shortcut"><button type="button" id="show-palette" aria-controls="palette" hidden><span>Meine Palette</span> <span id="palette-count"></span> ↑</button></div>
           <div id="products" class="product-groups"></div>
         </section>
       </div>
@@ -162,6 +198,7 @@
               </div>
             </form>
             <div id="cart-notice" class="cart-notice" hidden>
+              <button type="button" class="line-button" id="dismiss-notice" aria-label="Schließen">×</button>
               <div id="cart-notice-media" class="cart-notice-media" aria-hidden="true" hidden>
                 <img alt="" hidden><div class="canvas-mark"></div>
               </div>
@@ -202,6 +239,10 @@
             <p class="canvas-message" id="canvas-message" role="status" hidden></p>
           </section>
         </div>
+        <section id="related" aria-labelledby="related-title" hidden>
+          <h2 id="related-title">Passende Produkte</h2>
+          <div class="products" id="related-products"></div>
+        </section>
       </section>
 
       <section id="cart-view" class="frame view" aria-labelledby="cart-title" hidden>
@@ -270,7 +311,7 @@
       <form method="dialog"><button class="icon-button" aria-label="Schließen">×</button></form>
     </header>
     <p>Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.</p>
-    <p>Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Beim Neuladen oder Abmelden werden Warenkorb und Entwürfe gelöscht. Nur Sprache und Design bleiben gespeichert.</p>
+    <p>Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Beim Neuladen oder Abmelden werden Warenkorb, Favoriten, Palette, Verlauf und Entwürfe gelöscht. Nur Sprache und Design bleiben gespeichert.</p>
     <details id="demo-service">
       <summary>Versand, Rückgabe und Kontakt</summary>
       <p>In der Demo gibt es keinen Versand und keine Rückgaben. In einem echten Shop würden Lieferzeit und Versandkosten vor dem Kauf angezeigt. Der Kundenservice wäre die Anlaufstelle für Rückfragen und Rückgaben.</p>
@@ -290,6 +331,11 @@
     </section>
   </template>
 
+  <template id="quick-add-template">
+    <button class="quick-add" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z M9 10V6a3 3 0 0 1 6 0v4 M9 15h6 M12 12v6"/></svg>
+    </button>
+  </template>
   <template id="product-template">
     <article class="product">
       <a class="product-link">
@@ -299,6 +345,7 @@
           <div class="card-bottom"><span class="price"></span><span class="card-arrow" aria-hidden="true">→</span></div>
         </div>
       </a>
+      <button type="button" class="favorite"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21 3.5 12.5C-3 5.5 6-1 12 5.5 18-1 27 5.5 20.5 12.5Z"/></svg></button>
     </article>
   </template>
 

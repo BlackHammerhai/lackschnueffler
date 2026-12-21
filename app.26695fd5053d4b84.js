@@ -1,4 +1,31 @@
 const translations = {
+  "Zuletzt angesehen": ["Recently viewed", "Articles consultés récemment"],
+  "Verlauf löschen": ["Clear history", "Effacer l’historique"],
+  "Suchvorschläge": ["Search suggestions", "Suggestions de recherche"],
+  "{name} in den Warenkorb": ["Add {name} to cart", "Ajouter {name} au panier"],
+  "Wunschfarbe": ["Pick a color", "Choisir une couleur"],
+  "Ähnlichste Farbe finden": ["Find closest color", "Trouver la couleur la plus proche"],
+  "Nächste Farbgruppe: {color}": ["Closest color group: {color}", "Groupe le plus proche : {color}"],
+  "Keine Farbgruppe für diese Auswahl.": ["No color group for this selection.", "Aucun groupe de couleurs pour cette sélection."],
+  "Meine Palette": ["My palette", "Ma palette"],
+  "Palette leeren": ["Clear palette", "Vider la palette"],
+  "Palette": ["Palette", "Palette"],
+  "In Palette": ["In palette", "Dans la palette"],
+  "Palette: {name} ({colors})": ["Palette: {name} ({colors})", "Palette : {name} ({colors})"],
+  "Aus Palette entfernen: {name}": ["Remove from palette: {name}", "Retirer de la palette : {name}"],
+  "Palette in den Warenkorb": ["Add palette to cart", "Ajouter la palette au panier"],
+  "Passende Produkte": ["Related products", "Produits associés"],
+  "Sortierung": ["Sort by", "Trier par"],
+  "Nach Kategorie": ["Category", "Catégorie"],
+  "Name A–Z": ["Name A–Z", "Nom A–Z"],
+  "Marke A–Z": ["Brand A–Z", "Marque A–Z"],
+  "Preis aufsteigend": ["Price: low to high", "Prix croissant"],
+  "Preis absteigend": ["Price: high to low", "Prix décroissant"],
+  "Favoriten": ["Favorites", "Favoris"],
+  "Favorit: {name}": ["Favorite: {name}", "Favori : {name}"],
+  "Aktive Filter": ["Active filters", "Filtres actifs"],
+  "Filter entfernen: {label}": ["Remove filter: {label}", "Retirer le filtre : {label}"],
+  "Noch keine Favoriten. Wähle das Herz an einem Produkt.": ["No favorites yet. Select the heart on a product.", "Aucun favori. Sélectionnez le cœur sur un produit."],
   "Lackschnüffler · Schulshop": ["Lackschnüffler · School shop", "Lackschnüffler · Boutique scolaire"],
   "Lackschnüffler – Startseite": ["Lackschnüffler – Home", "Lackschnüffler – Accueil"],
   "Sortiment": ["Catalog", "Catalogue"],
@@ -103,7 +130,7 @@ const translations = {
   "Schulprojekt · Shop-Demo": ["School project · Shop demo", "Projet scolaire · Boutique de démonstration"],
   "Schließen": ["Close", "Fermer"],
   "Die Lackschnüffler UG (haftungsbeschränkt) ist ein fiktives Unternehmen aus einem Schulprojekt.": ["Lackschnüffler UG (haftungsbeschränkt) is a fictional company created for a school project.", "Lackschnüffler UG (haftungsbeschränkt) est une entreprise fictive créée pour un projet scolaire."],
-  "Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Beim Neuladen oder Abmelden werden Warenkorb und Entwürfe gelöscht. Nur Sprache und Design bleiben gespeichert.": ["The catalog is decrypted in your browser. The shop asks for no customer or payment details. Reloading or signing out clears your cart and designs. Your language and appearance preferences are saved.", "Le catalogue est déchiffré dans votre navigateur. La boutique ne demande aucune donnée client ni de paiement. Le rechargement de la page ou la déconnexion efface le panier et les créations. Vos préférences de langue et d’affichage sont conservées."],
+  "Der Katalog wird im Browser entschlüsselt. Der Shop fragt keine Kunden- oder Zahlungsdaten ab. Beim Neuladen oder Abmelden werden Warenkorb, Favoriten, Palette, Verlauf und Entwürfe gelöscht. Nur Sprache und Design bleiben gespeichert.": ["The catalog is decrypted in your browser. The shop asks for no customer or payment details. Reloading or signing out clears your cart, favorites, palette, viewing history and designs. Your language and appearance preferences are saved.", "Le catalogue est déchiffré dans votre navigateur. La boutique ne demande aucune donnée client ni de paiement. Le rechargement de la page ou la déconnexion efface le panier, les favoris, la palette, l’historique et les créations. Vos préférences de langue et d’affichage sont conservées."],
   "Bildnachweise": ["Photo credits", "Crédits photos"],
   "Sprühdosenfoto von cmophoto.net": ["Spray paint photo by cmophoto.net", "Photo des bombes par cmophoto.net"],
   "Unsplash-Lizenz": ["Unsplash licence", "Licence Unsplash"],
@@ -644,6 +671,13 @@ const priceRanges = {
 const views = ["storefront", "detail-view", "cart-view", "review-view", "success-view"];
 let activeCategory = "Alle";
 const activeColors = new Set();
+const favorites = new Set();
+let recentProducts = [];
+const searchIndex = new WeakMap();
+const palette = new Map();
+const swatches = new Map();
+let favoritesOnly = false;
+let catalogPosition;
 let catalogFade;
 let activeProduct;
 let galleryViews = [];
@@ -673,6 +707,7 @@ function showShop(contents) {
     el("filters").append(filter);
   }
   renderColorOptions();
+  readSwatches();
   renderProducts("Alle");
   renderPhotoCredits();
   el("gate").hidden = true;
@@ -691,6 +726,7 @@ function renderRoute() {
   if (!catalog) return;
 
   hideCartNotice();
+  closeSuggestions();
   saveCanvasDraft();
   const route = location.hash;
   const product = route.startsWith("#produkt/")
@@ -698,6 +734,8 @@ function renderRoute() {
     : undefined;
 
   if (product) {
+    recentProducts = [product, ...recentProducts.filter(item => item !== product)].slice(0, 6);
+    renderRecent();
     renderDetail(product);
     showView("detail-view", "detail-title");
   } else if (route === "#warenkorb" || (route === "#bestelluebersicht" && !cart.size)) {
@@ -712,7 +750,16 @@ function renderRoute() {
     showView("success-view", "success-title");
   } else {
     if (route && route !== "#sortiment") history.replaceState(null, "", location.pathname + location.search);
+    const returning = !el("detail-view").hidden && catalogPosition;
     showView("storefront", route === "#sortiment" ? "catalog-title" : "shop-title", route === "#sortiment");
+    if (returning) {
+      const link = [...el("products").querySelectorAll(".product-link")].find(a => a.hash === catalogPosition.hash);
+      if (link) {
+        link.focus({ preventScroll: true });
+        window.scrollBy(0, link.getBoundingClientRect().top - catalogPosition.top);
+      }
+    }
+    catalogPosition = undefined;
   }
 }
 
@@ -772,6 +819,124 @@ function renderColorOptions() {
   el("catalog-color-filter").hidden = !options.length;
 }
 
+// Resolve CSS swatches once, ignoring gradients and other non-solid color groups.
+function readSwatches() {
+  const context = document.createElement("canvas").getContext("2d");
+  for (const [id, color] of Object.entries(catalog.colors ?? {})) {
+    if (!CSS.supports("color", color.swatch)) continue;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = color.swatch;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, alpha] = context.getImageData(0, 0, 1, 1).data;
+    if (alpha) swatches.set(id, [r, g, b]);
+  }
+  el("color-tools").hidden = !swatches.size;
+}
+
+function matchColor() {
+  const target = el("color-picker").value.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+  const available = new Set(filteredProducts(true).flatMap(product => product.colors ?? []));
+  let closest, best = Infinity;
+  for (const [id, rgb] of swatches) {
+    if (!available.has(id)) continue;
+    const distance = rgb.reduce((sum, channel, i) => sum + (channel - target[i]) ** 2, 0);
+    if (distance < best) {
+      closest = id;
+      best = distance;
+    }
+  }
+  if (closest !== undefined) {
+    activeColors.clear();
+    activeColors.add(closest);
+    renderProducts(activeCategory, true);
+  }
+  el("match-result").textContent = closest === undefined
+    ? t("Keine Farbgruppe für diese Auswahl.")
+    : t("Nächste Farbgruppe: {color}", { color: catalog.colors[closest][language] });
+}
+
+function productColors(product) {
+  return (product.colors ?? []).map(id => catalog.colors?.[id]).filter(Boolean);
+}
+
+function colorStrip(colors) {
+  const strip = document.createElement("span");
+  strip.className = "color-strip";
+  strip.title = colors.map(color => color[language]).join(", ");
+  for (const color of colors) {
+    const sample = document.createElement("span");
+    sample.style.background = color.swatch;
+    strip.append(sample);
+  }
+  return strip;
+}
+
+function updatePaletteButton(button, selected) {
+  button.setAttribute("aria-pressed", String(selected));
+  button.lastElementChild.textContent = selected ? "✓ " + t("In Palette") : "+ " + t("Palette");
+}
+
+function togglePalette(product) {
+  if (!palette.delete(product.id)) palette.set(product.id, product);
+  renderPalette();
+}
+
+function updatePaletteShortcut() {
+  el("show-palette").hidden = !palette.size || el("palette").getBoundingClientRect().bottom >= 0;
+}
+
+function renderPalette() {
+  el("palette").hidden = !palette.size;
+  el("palette-count").textContent = "(" + palette.size + ")";
+  el("palette-error").hidden = true;
+  el("palette-items").replaceChildren();
+  let total = 0;
+  for (const product of palette.values()) {
+    total += product.cents;
+    const row = document.createElement("li");
+    const name = productText(product, "name");
+    const caption = document.createElement("span");
+    caption.textContent = name + " · " + euros(product.cents);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "line-button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", t("Aus Palette entfernen: {name}", { name }));
+    remove.addEventListener("click", () => {
+      const index = [...row.parentElement.children].indexOf(row);
+      togglePalette(product);
+      const buttons = el("palette-items").querySelectorAll("button");
+      (buttons[index] ?? buttons[index - 1] ?? el("catalog-title")).focus();
+    });
+    row.append(colorStrip(productColors(product)), caption, remove);
+    el("palette-items").append(row);
+  }
+  el("palette-total").textContent = palette.size ? articleCount(palette.size) + " · " + euros(total) : "";
+  updatePaletteShortcut();
+  for (const button of document.querySelectorAll(".palette-toggle")) {
+    updatePaletteButton(button, palette.has(button.dataset.product));
+  }
+}
+
+function buyPalette() {
+  if (!palette.size) return;
+  for (const product of palette.values()) {
+    if (cart.get(product.id)?.quantity >= maxQuantity) {
+      el("palette-error").textContent = productText(product, "name") + " · " + t("Die Höchstmenge für diesen Artikel ist erreicht.");
+      el("palette-error").hidden = false;
+      return;
+    }
+  }
+  for (const product of palette.values()) {
+    const item = cart.get(product.id) ?? { product, cents: product.cents, quantity: 0 };
+    item.quantity++;
+    cart.set(product.id, item);
+  }
+  el("palette-error").hidden = true;
+  updateCartBadge();
+  goTo("#warenkorb");
+}
+
 function normalizeSearch(value) {
   return value.toLowerCase().replaceAll("ß", "ss").normalize("NFD")
     .replace(/\p{Mark}+/gu, "").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim();
@@ -779,16 +944,196 @@ function normalizeSearch(value) {
 
 function matchesSearch(product, words) {
   if (!words.length) return true;
-  const searchText = normalizeSearch([
-    product.id, product.brand, product.name, product.description, product.category, t(product.category),
+  if (!searchIndex.has(product)) searchIndex.set(product, normalizeSearch([
+    product.id, product.brand, product.name, product.description, product.category, ...(translations[product.category] ?? []),
     ...Object.values(product.translations ?? {}).flatMap(({ name, description }) => [name, description]),
     ...Object.values(product.specs ?? {}).flatMap(values => Object.values(values)),
-  ].join(" "));
+  ].join(" ")));
+  const searchText = searchIndex.get(product);
   return words.every(word => searchText.includes(word));
 }
 
+function compactProduct(product, tag) {
+  const row = document.createElement(tag);
+  row.className = "compact-product";
+  const image = document.createElement("img");
+  const name = document.createElement("span");
+  name.textContent = productText(product, "name");
+  const price = document.createElement("strong");
+  price.textContent = (product.options ? t("ab") + " " : "") + euros(startingPrice(product));
+  row.append(image, name, price);
+  putProductImage(image, product);
+  return row;
+}
+
+function renderRecent() {
+  el("recent").hidden = !recentProducts.length;
+  el("recent-count").textContent = recentProducts.length ? "(" + recentProducts.length + ")" : "";
+  el("recent-products").replaceChildren(...recentProducts.map(product => {
+    const link = compactProduct(product, "a");
+    link.href = productHref(product);
+    return link;
+  }));
+}
+
+function closeSuggestions() {
+  el("suggestions").hidden = true;
+  el("suggestions").replaceChildren();
+  el("product-query").setAttribute("aria-expanded", "false");
+  el("product-query").removeAttribute("aria-activedescendant");
+}
+
+function suggestProducts(matches) {
+  closeSuggestions();
+  const field = el("product-query");
+  const query = normalizeSearch(field.value);
+  if (!query || !matches.length || document.activeElement !== field) return;
+  const list = el("suggestions");
+  const rank = product => {
+    const name = normalizeSearch(productText(product, "name"));
+    return name === query ? 0 : name.startsWith(query) ? 1 : name.includes(query) ? 2 : 3;
+  };
+  const ranked = matches.map(product => ({ product, score: rank(product) }));
+  ranked.sort((a, b) => a.score - b.score);
+  ranked.slice(0, 5).forEach(({ product }, index) => {
+    const row = compactProduct(product, "div");
+    row.id = "suggestion-" + index;
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", "false");
+    row.addEventListener("mousedown", event => event.preventDefault());
+    row.addEventListener("click", () => {
+      closeSuggestions();
+      goTo(productHref(product));
+    });
+    list.append(row);
+  });
+  list.hidden = false;
+  field.setAttribute("aria-expanded", "true");
+}
+
+function navigateSuggestions(event) {
+  if (event.isComposing) return;
+  const list = el("suggestions");
+  const field = event.currentTarget;
+  const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
+  if (arrow && list.hidden) suggestProducts(filteredProducts());
+  if (list.hidden) return;
+  const selected = list.querySelector('[aria-selected="true"]');
+  if (arrow) {
+    event.preventDefault();
+    const down = event.key === "ArrowDown";
+    const next = down ? selected?.nextElementSibling ?? list.firstElementChild
+      : selected?.previousElementSibling ?? list.lastElementChild;
+    selected?.setAttribute("aria-selected", "false");
+    next.setAttribute("aria-selected", "true");
+    field.setAttribute("aria-activedescendant", next.id);
+    next.scrollIntoView({ block: "nearest" });
+  } else if (event.key === "Escape" || event.key === "Enter") {
+    event.preventDefault();
+    if (event.key === "Enter" && selected) selected.click();
+    else closeSuggestions();
+  }
+}
+
+const specFields = ["Füllmenge", "Druck", "Finish", "Farbbasis", "Spitze", "Strich",
+  "Sprühbild", "Farbausstoß", "Füllung", "Bauart", "Effekt", "Ausrichtung", "Einsatz"];
+
+function specValue(product, key) {
+  const values = product.specs?.[key];
+  return String(values?.de ?? values?.en ?? values?.fr ?? "").trim();
+}
+
+function renderSpecFilters(preserve = false) {
+  const panel = el("spec-filters");
+  const previous = new Map();
+  if (preserve) {
+    for (const select of panel.querySelectorAll("select")) previous.set(select.name, select.value);
+  }
+  panel.replaceChildren();
+  if (activeCategory === "Alle") return;
+  const products = catalog.products.filter(product => product.category === activeCategory);
+  for (const key of specFields) {
+    const choices = new Map();
+    for (const product of products) {
+      const value = specValue(product, key);
+      if (value) choices.set(value, product.specs[key][language] || value);
+    }
+    if (choices.size < 2) continue;
+    const label = document.createElement("label");
+    label.textContent = t(key);
+    const select = document.createElement("select");
+    select.name = key;
+    select.add(new Option(t("Alle"), ""));
+    for (const [value, text] of [...choices].sort((a, b) => productNameOrder.compare(a[1], b[1]))) {
+      select.add(new Option(text, value));
+    }
+    select.value = previous.get(key) ?? "";
+    label.append(select);
+    panel.append(label);
+  }
+}
+
+function selectedSpecs() {
+  return [...el("spec-filters").querySelectorAll("select")].filter(select => select.value);
+}
+
+function renderFilterChips() {
+  const chips = el("active-filters");
+  chips.replaceChildren();
+  function add(label, clear) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "filter-chip";
+    button.textContent = label;
+    button.setAttribute("aria-label", t("Filter entfernen: {label}", { label }));
+    const index = chips.childElementCount;
+    button.addEventListener("click", () => {
+      clear();
+      renderProducts(activeCategory, true);
+      (chips.children[index] ?? chips.lastElementChild ?? el("product-query")).focus();
+    });
+    chips.append(button);
+  }
+  if (activeCategory !== "Alle") add(t(activeCategory), () => {
+    activeCategory = "Alle";
+    renderSpecFilters();
+  });
+  for (const select of selectedSpecs()) {
+    add(t(select.name) + " · " + select.selectedOptions[0].textContent, () => { select.value = ""; });
+  }
+  const query = el("product-query");
+  if (query.value.trim()) add("“" + query.value.trim() + "”", () => { query.value = ""; });
+  for (const id of ["brand-filter", "price-filter"]) {
+    const select = el(id);
+    if (select.value) add(select.selectedOptions[0].textContent, () => { select.value = ""; });
+  }
+  for (const color of activeColors) add(catalog.colors[color][language], () => activeColors.delete(color));
+  if (favoritesOnly) add(t("Favoriten"), () => { favoritesOnly = false; });
+}
+
+function filteredProducts(ignoreColors = false) {
+  const query = normalizeSearch(el("product-query").value);
+  const words = query ? query.split(" ") : [];
+  const specs = selectedSpecs();
+  const brand = el("brand-filter").value;
+  const [minimum, maximum] = priceRanges[el("price-filter").value] ?? [0, Infinity];
+  return catalog.products.filter(product => {
+    const price = startingPrice(product);
+    return (activeCategory === "Alle" || product.category === activeCategory)
+      && (!favoritesOnly || favorites.has(product.id))
+      && specs.every(select => specValue(product, select.name) === select.value)
+      && (!brand || product.brand === brand)
+      && price >= minimum && price < maximum
+      && (ignoreColors || !activeColors.size || product.colors?.some(color => activeColors.has(color)))
+      && matchesSearch(product, words);
+  });
+}
+
 function renderProducts(category = activeCategory, fade = false) {
-  activeCategory = category;
+  if (activeCategory !== category) {
+    activeCategory = category;
+    renderSpecFilters();
+  }
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
   }
@@ -796,27 +1141,28 @@ function renderProducts(category = activeCategory, fade = false) {
     button.setAttribute("aria-pressed", String(activeColors.has(button.dataset.color)));
   }
   el("reset-colors").disabled = !activeColors.size;
-  const query = normalizeSearch(el("product-query").value);
-  const words = query ? query.split(" ") : [];
-  const brand = el("brand-filter").value;
-  const [minimum, maximum] = priceRanges[el("price-filter").value] ?? [0, Infinity];
-  const matches = catalog.products.filter(product => {
-    const price = startingPrice(product);
-    return (category === "Alle" || product.category === category)
-      && (!brand || product.brand === brand)
-      && price >= minimum && price < maximum
-      && (!activeColors.size || product.colors?.some(color => activeColors.has(color)))
-      && matchesSearch(product, words);
-  });
-  const categories = category === "Alle" ? catalogCategories() : [category];
+  el("favorites-only").setAttribute("aria-pressed", String(favoritesOnly));
+  el("favorite-count").textContent = favorites.size;
+  renderFilterChips();
+  el("match-result").textContent = "";
+  const matches = filteredProducts();
+  suggestProducts(matches);
+  const sort = el("catalog-sort").value;
+  const categories = sort ? [null] : category === "Alle" ? catalogCategories() : [category];
   const groups = [];
   for (const name of categories) {
-    const products = matches.filter(product => product.category === name);
+    const products = sort ? matches : matches.filter(product => product.category === name);
     if (!products.length) continue;
     const group = el("product-group-template").content.cloneNode(true);
-    group.querySelector("h3").textContent = t(name);
-    products.sort((a, b) => productNameOrder.compare(productText(a, "name"), productText(b, "name")));
-    group.querySelector(".products").append(...products.map(renderProductCard));
+    if (sort) group.querySelector("h3").hidden = true;
+    else group.querySelector("h3").textContent = t(name);
+    products.sort((a, b) => {
+      let order = 0;
+      if (sort === "brand") order = productNameOrder.compare(a.brand ?? "", b.brand ?? "");
+      if (sort === "asc" || sort === "desc") order = (startingPrice(a) - startingPrice(b)) * (sort === "asc" ? 1 : -1);
+      return order || productNameOrder.compare(productText(a, "name"), productText(b, "name"));
+    });
+    group.querySelector(".products").append(...products.map(product => renderProductCard(product)));
     groups.push(group);
   }
   const results = el("products");
@@ -831,6 +1177,9 @@ function renderProducts(category = activeCategory, fade = false) {
   }
   el("catalog-count").textContent = articleCount(matches.length);
   el("catalog-empty").hidden = matches.length > 0;
+  el("catalog-empty").textContent = favoritesOnly && !favorites.size
+    ? t("Noch keine Favoriten. Wähle das Herz an einem Produkt.")
+    : t("Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.");
 }
 
 function catalogCategories() {
@@ -839,14 +1188,69 @@ function catalogCategories() {
   return [...known, ...[...available].sort(productNameOrder.compare)];
 }
 
-function renderProductCard(product) {
+function renderProductCard(product, related = false) {
   const card = el("product-template").content.cloneNode(true);
-  card.querySelector("a").href = productHref(product);
+  const link = card.querySelector("a");
+  link.href = productHref(product);
   putProductImage(card.querySelector("img"), product);
   card.querySelector("h4").textContent = productText(product, "name");
   card.querySelector(".price").textContent = product.options
     ? t("ab") + " " + euros(startingPrice(product))
     : euros(startingPrice(product));
+  if (related) {
+    card.querySelector(".favorite").remove();
+    return card;
+  }
+  link.addEventListener("click", event => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      catalogPosition = { hash: link.hash, top: link.getBoundingClientRect().top };
+    }
+  });
+  const heart = card.querySelector(".favorite");
+  heart.setAttribute("aria-label", t("Favorit: {name}", { name: productText(product, "name") }));
+  heart.setAttribute("aria-pressed", String(favorites.has(product.id)));
+  heart.addEventListener("click", () => {
+    if (!favorites.delete(product.id)) favorites.add(product.id);
+    if (favoritesOnly) {
+      const index = [...el("products").querySelectorAll(".favorite")].indexOf(heart);
+      renderProducts();
+      const remaining = el("products").querySelectorAll(".favorite");
+      (remaining[index] ?? remaining[index - 1] ?? el("favorites-only")).focus();
+    } else {
+      heart.setAttribute("aria-pressed", String(favorites.has(product.id)));
+      el("favorite-count").textContent = favorites.size;
+    }
+  });
+  if (product.options) return card;
+  const actions = document.createElement("div");
+  actions.className = "product-actions";
+  const colors = productColors(product);
+  if (colors.length) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "palette-toggle";
+    button.dataset.product = product.id;
+    const strip = colorStrip(colors);
+    button.setAttribute("aria-label", t("Palette: {name} ({colors})", { name: productText(product, "name"), colors: strip.title }));
+    button.append(strip, document.createElement("span"));
+    updatePaletteButton(button, palette.has(product.id));
+    button.addEventListener("click", () => togglePalette(product));
+    actions.append(button);
+  }
+  const quickAdd = el("quick-add-template").content.firstElementChild.cloneNode(true);
+  quickAdd.title = t("{name} in den Warenkorb", { name: productText(product, "name") });
+  quickAdd.setAttribute("aria-label", quickAdd.title);
+  quickAdd.addEventListener("click", () => {
+    const item = cart.get(product.id) ?? { product, cents: product.cents, quantity: 0 };
+    const added = item.quantity < maxQuantity ? 1 : 0;
+    item.quantity += added;
+    cart.set(product.id, item);
+    updateCartBadge();
+    el("storefront").append(el("cart-notice"));
+    showCartNotice(item, added, quickAdd);
+  });
+  actions.append(quickAdd);
+  card.querySelector("article").append(actions);
   return card;
 }
 
@@ -889,7 +1293,25 @@ function renderDetail(product) {
   updateDetailPrice();
 }
 
+function renderRelated(product) {
+  const matches = [];
+  for (const other of catalog.products) {
+    if (other.id === product.id) continue;
+    const sameColor = product.colors?.some(id => other.colors?.includes(id));
+    const sameBrand = product.brand && product.brand === other.brand;
+    const accessory = (product.category === "Spraydosen" && other.category === "Sprühköpfe")
+      || (product.category === "Sprühköpfe" && other.category === "Spraydosen");
+    const score = (sameColor ? 4 : 0) + (accessory ? 3 : 0)
+      + (product.category === other.category ? 2 : 0) + (sameBrand ? 1 : 0);
+    if (score) matches.push({ other, score });
+  }
+  matches.sort((a, b) => b.score - a.score);
+  el("related").hidden = !matches.length;
+  el("related-products").replaceChildren(...matches.slice(0, 4).map(({ other }) => renderProductCard(other, true)));
+}
+
 function renderProductCopy(product) {
+  renderRelated(product);
   el("detail-crumb").textContent = t(product.category);
   el("detail-category").textContent = t(product.category);
   el("detail-title").textContent = productText(product, "name");
@@ -1019,6 +1441,7 @@ function addDetailToCart(event) {
   item.quantity += quantity;
   cart.set(key, item);
   updateCartBadge();
+  el("detail-form").after(el("cart-notice"));
   showCartNotice(item, quantity, event.submitter);
 }
 
@@ -1233,6 +1656,26 @@ function lockShop() {
   canvasEditor.reset();
   clearCanvasError();
   activeCategory = "Alle";
+  catalogPosition = undefined;
+  closeSuggestions();
+  recentProducts = [];
+  renderRecent();
+  el("recent").open = false;
+  renderSpecFilters();
+  favorites.clear();
+  palette.clear();
+  swatches.clear();
+  el("palette-items").replaceChildren();
+  el("palette").hidden = true;
+  el("show-palette").hidden = true;
+  el("palette-count").textContent = "";
+  el("palette-total").textContent = "";
+  el("palette-error").textContent = "";
+  el("related-products").replaceChildren();
+  el("match-result").textContent = "";
+  favoritesOnly = false;
+  el("favorite-count").textContent = "0";
+  el("active-filters").replaceChildren();
   activeColors.clear();
   el("catalog-search").reset();
   el("catalog-color-filter").hidden = true;
@@ -1279,7 +1722,10 @@ function setLanguage(value) {
   for (const option of el("catalog-colors").children) {
     option.querySelector(".catalog-color-name").textContent = catalog.colors[option.dataset.color][language];
   }
+  renderSpecFilters(true);
+  renderRecent();
   renderProducts(activeCategory);
+  renderPalette();
   renderPhotoCredits();
   if (activeProduct && !el("detail-view").hidden) {
     renderProductCopy(activeProduct);
@@ -1336,23 +1782,58 @@ if (window.top === window.self) {
   el("unlock-form").addEventListener("submit", unlockShop);
   el("unlock-fields").disabled = false;
   el("catalog-search").addEventListener("submit", event => event.preventDefault());
-  el("product-query").addEventListener("input", () => renderProducts());
+  const queryField = el("product-query");
+  queryField.addEventListener("input", () => renderProducts());
+  queryField.addEventListener("focus", () => suggestProducts(filteredProducts()));
+  queryField.addEventListener("keydown", navigateSuggestions);
+  queryField.addEventListener("blur", closeSuggestions);
+  el("spec-filters").addEventListener("change", () => renderProducts(activeCategory, true));
+  el("dismiss-notice").addEventListener("click", hideCartNotice);
+  el("clear-recent").addEventListener("click", () => {
+    recentProducts = [];
+    renderRecent();
+    el("recent").open = false;
+    el("catalog-title").focus();
+  });
   el("brand-filter").addEventListener("change", () => renderProducts(activeCategory, true));
   el("price-filter").addEventListener("change", () => renderProducts(activeCategory, true));
+  history.scrollRestoration = "manual";
+  el("brand-home").addEventListener("click", () => { catalogPosition = undefined; });
+  el("catalog-sort").addEventListener("change", () => renderProducts(activeCategory, true));
+  el("favorites-only").addEventListener("click", () => {
+    favoritesOnly = !favoritesOnly;
+    renderProducts(activeCategory, true);
+  });
+  el("match-color").addEventListener("click", matchColor);
+  el("color-picker").addEventListener("input", () => { el("match-result").textContent = ""; });
+  document.addEventListener("scroll", updatePaletteShortcut, { passive: true });
+  el("show-palette").addEventListener("click", () => {
+    el("palette-heading").focus({ preventScroll: true });
+    el("palette").scrollIntoView();
+  });
+  el("buy-palette").addEventListener("click", buyPalette);
+  el("clear-palette").addEventListener("click", () => {
+    palette.clear();
+    renderPalette();
+    el("catalog-title").focus();
+  });
   el("reset-colors").addEventListener("click", () => {
     activeColors.clear();
     el("catalog-colors").firstElementChild.focus();
     renderProducts(activeCategory, true);
   });
   el("reset-catalog").addEventListener("click", () => {
+    const sort = el("catalog-sort").value;
     el("catalog-search").reset();
+    el("catalog-sort").value = sort;
+    favoritesOnly = false;
     activeColors.clear();
     renderProducts("Alle", true);
     el("product-query").focus();
   });
   el("nav-catalog").addEventListener("click", (event) => {
     event.preventDefault();
-    if (activeCategory !== "Alle") renderProducts("Alle");
+    catalogPosition = undefined;
     goTo("#sortiment");
   });
   el("detail-minus").addEventListener("click", () => updateDetailQuantity(-1));
