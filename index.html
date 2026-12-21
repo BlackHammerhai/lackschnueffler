@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-RI7C1m5Tq1UK9EpSx9Yx8SnlgHduN+M/mzjrpHOyEORqT9R3xpcCKQH3Jtv5cWnn'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-pExC42QWdolNANaLo1hF9G13L+4q8Oyuyg8qYQCsG57vpkdBELtEltA5JsJdPieP'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.9eb91e73cec48613.css" integrity="sha384-nrkec87EhhPtBCRF2SykIBZ5wlganjS64WATlQtjbyIlYyNnqVa5+msnXuo1dHqU">
-  <script type="module" src="./app.448ec2d66e53ab55.js" integrity="sha384-RI7C1m5Tq1UK9EpSx9Yx8SnlgHduN+M/mzjrpHOyEORqT9R3xpcCKQH3Jtv5cWnn"></script>
+  <link rel="stylesheet" href="./style.6b4044813d3a3b07.css" integrity="sha384-a0BEgT06OwccJRvxNwCT09VytKtn9O0wHA8ZCbvMsQPU8S3GG5Rg0ls8iYqAv6q1">
+  <script type="module" src="./app.a44c42e364167689.js" integrity="sha384-pExC42QWdolNANaLo1hF9G13L+4q8Oyuyg8qYQCsG57vpkdBELtEltA5JsJdPieP"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -33,10 +33,12 @@
         <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
       </button>
       <div id="account-tools" class="account-tools" hidden>
+        <button class="phone icon-button" id="phone-search" aria-label="Produktsuche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
         <a id="open-cart" aria-haspopup="dialog" aria-controls="mini-cart" class="bag-link" href="#warenkorb" aria-label="Warenkorb, 0 Artikel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
           <span id="cart-count" aria-hidden="true">0</span>
         </a>
+        <button class="phone icon-button" id="open-menu" aria-label="Menü" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
         <button id="lock" class="line-button" type="button">Abmelden</button>
       </div>
     </div>
@@ -117,6 +119,15 @@
                 <option value="desc">Preis absteigend</option>
               </select></div>
             </div>
+            <div class="phone phone-filters">
+              <button id="open-filters" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Filter</span><span id="filter-count"></span></button>
+              <div id="phone-sort"></div>
+            </div>
+            <dialog class="sheet" id="filter-sheet" aria-labelledby="filter-title">
+              <header class="dialog-header"><h2 id="filter-title">Filter</h2><button class="icon-button" type="button" data-close aria-label="Schließen">×</button></header>
+              <div class="sheet-body" id="filter-body"></div>
+              <button type="button" id="apply-filters" class="primary" data-close></button>
+            </dialog>
             <div id="spec-filters"></div>
             <div id="catalog-color-filter" class="catalog-color-filter" role="group" aria-labelledby="catalog-color-label" hidden>
               <div class="catalog-color-header">
@@ -158,7 +169,7 @@
             </button>
           </template>
           <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>
-          <div class="palette-shortcut"><button type="button" id="show-palette" aria-controls="palette" hidden><span>Meine Palette</span> <span id="palette-count"></span> ↑</button></div>
+          <div class="palette-shortcut"><button type="button" id="show-palette" aria-controls="palette" hidden><svg class="phone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="6"/><circle cx="16" cy="12" r="6"/></svg><span>Meine Palette</span> <span id="palette-count"></span></button></div>
           <div id="products" class="product-groups"></div>
           <div id="compare-bar" hidden>
             <button type="button" class="open-comparison" aria-haspopup="dialog"></button>
@@ -191,6 +202,7 @@
             </div>
             <div id="detail-colors"></div>
             <dl id="detail-highlights"></dl>
+            <button type="button" id="studio-launch" class="phone primary" hidden><img alt="" id="studio-preview" hidden><span id="studio-label">Leinwand gestalten</span></button>
             <p id="detail-description" class="detail-description"></p>
             <section id="set-contents" hidden>
               <h2>Im Set</h2>
@@ -240,6 +252,7 @@
             </section>
           </div>
           <section id="canvas-editor" class="canvas-editor" aria-label="Leinwand gestalten" hidden>
+            <div class="canvas-history"><button class="tool-button" id="undo" type="button" disabled>Rückgängig</button><button class="tool-button" id="redo" type="button" disabled>Wiederholen</button></div>
             <div class="canvas-stage">
               <canvas id="design-board" width="640" height="640" tabindex="0" aria-label="Motivvorschau" aria-describedby="canvas-help">
                 Die grafische Vorschau ist in diesem Browser nicht verfügbar. Du kannst dein Motiv beschreiben.
@@ -340,6 +353,16 @@
     <span>Schulprojekt · Shop-Demo</span>
   </footer>
 
+  <dialog class="sheet" id="shop-menu" aria-labelledby="menu-title">
+    <header class="dialog-header"><h2 id="menu-title">Menü</h2><button class="icon-button" data-close aria-label="Schließen">×</button></header>
+    <div id="menu-body" class="sheet-body"></div>
+  </dialog>
+  <dialog class="sheet" id="palette-sheet" aria-label="Meine Palette">
+    <button class="icon-button" data-close aria-label="Schließen">×</button>
+  </dialog>
+  <dialog class="sheet" id="studio" aria-label="Leinwand gestalten">
+    <header class="dialog-header"><h2>Leinwand gestalten</h2><button class="line-button" data-close>Fertig</button></header>
+  </dialog>
   <dialog id="mini-cart" aria-labelledby="mini-title">
     <header class="dialog-header">
       <h2 id="mini-title" tabindex="-1">Warenkorb</h2>

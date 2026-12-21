@@ -1,4 +1,13 @@
 const translations = {
+  "Max. 3": ["Max. 3", "Max. 3"],
+  "Entwurf bearbeiten": ["Edit design", "Modifier le dessin"],
+  "Menü": ["Menu", "Menu"],
+  "Filter": ["Filters", "Filtres"],
+  "Fertig": ["Done", "Terminé"],
+  "Rückgängig": ["Undo", "Annuler"],
+  "Wiederholen": ["Redo", "Rétablir"],
+  "Anzeigen · {count}": ["Show · {count}", "Afficher · {count}"],
+  "Tippe unten auf ein Werkzeug. Ziehe das Element dann an seinen Platz.": ["Tap a tool below, then drag the element into place.", "Touchez un outil ci-dessous, puis déplacez l’élément."],
   "LS Kollektion": ["LS collection", "Collection LS"],
   "Alle anzeigen →": ["View all →", "Tout voir →"],
   "Skizzenbücher": ["Sketchbooks", "Carnets"],
@@ -166,7 +175,7 @@ const translations = {
   "{count} Artikel": ["{count} items", "{count} articles"],
   "1 Artikel": ["1 item", "1 article"],
   "Warenkorb, {count}": ["Cart, {count}", "Panier, {count}"],
-  "{quantity} × {name} im Warenkorb.": ["{quantity} × {name} added to your cart.", "{quantity} × {name} ajouté au panier."],
+  "{quantity} × {name} im Warenkorb.": ["{quantity} × {name} in your cart.", "{quantity} × {name} dans le panier."],
   "Die Höchstmenge für diesen Artikel ist erreicht.": ["You have reached the maximum quantity for this item.", "La quantité maximale pour cet article est atteinte."],
   "pro Stück": ["each", "par unité"],
   "Menge für {name}": ["Quantity for {name}", "Quantité pour {name}"],
@@ -271,6 +280,9 @@ class CanvasEditor {
     this.selected = null;
     this.drag = null;
     this.revision = 0;
+    this.serial = 0;
+    this.past = [];
+    this.future = [];
     this.uploadVersion = 0;
     if (this.context) this.bind();
     else this.message("Die Vorschau ist nicht verfügbar. Du kannst dein Motiv beschreiben.", true);
@@ -293,8 +305,10 @@ class CanvasEditor {
     });
     field("layer").addEventListener("change", () => this.select(this.layers[Number(field("layer").value)]));
     for (const [name, property] of [["object-color", "color"], ["object-size", "size"], ["lettering", "text"]]) {
+      field(name).addEventListener("change", () => { this.editGroup = null; });
       field(name).addEventListener("input", (event) => {
         if (!this.selected) return;
+        this.checkpoint(event.target);
         this.selected[property] = property === "size" ? Number(event.target.value) : event.target.value;
         this.place(this.selected, this.selected.x, this.selected.y);
       });
@@ -323,6 +337,7 @@ class CanvasEditor {
     this.board.addEventListener("pointermove", (event) => {
       if (!this.selected || this.drag?.pointer !== event.pointerId) return;
       const { x, y } = this.position(event);
+      this.checkpoint(this.drag);
       this.place(this.selected, x + this.drag.x, y + this.drag.y);
     });
     for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -346,11 +361,39 @@ class CanvasEditor {
     this.draw();
   }
 
+  snapshot() {
+    return { layers: this.layers.map(layer => ({ ...layer })), selected: this.selected?.id };
+  }
+
+  checkpoint(group) {
+    if (group && this.editGroup === group) return;
+    this.editGroup = group;
+    this.past.push(this.snapshot());
+    if (this.past.length > 30) this.past.shift();
+    this.future.length = 0;
+  }
+
+  restore(source, destination) {
+    if (!source.length) return;
+    this.stopMove();
+    this.editGroup = null;
+    destination.push(this.snapshot());
+    const state = source.pop();
+    this.layers = state.layers;
+    for (const layer of this.layers) this.constrain(layer);
+    this.select(this.layers.find(layer => layer.id === state.selected));
+    this.changed();
+  }
+
   reset() {
     this.uploadVersion += 1;
     this.revision += 1;
     this.stopMove();
-    for (const layer of this.layers) layer.image?.close();
+    for (const state of [...this.past, ...this.future, this]) {
+      for (const layer of state.layers) layer.image?.close();
+    }
+    this.past.length = this.future.length = this.serial = 0;
+    this.editGroup = null;
     this.layers = [];
     this.selected = null;
     this.message("");
@@ -375,9 +418,10 @@ class CanvasEditor {
       image?.close();
       return;
     }
+    this.checkpoint();
     const offset = this.layers.length % 4 * .035;
     const layer = {
-      type, image, x: position.x + offset, y: position.y + offset,
+      id: ++this.serial, type, image, x: position.x + offset, y: position.y + offset,
       size: image ? 54 : 28, color: "#262626", text: "",
     };
     this.layers.push(layer);
@@ -394,7 +438,7 @@ class CanvasEditor {
 
   removeSelection() {
     if (!this.selected) return;
-    this.selected.image?.close();
+    this.checkpoint();
     this.layers.splice(this.layers.indexOf(this.selected), 1);
     this.message("");
     this.select(this.layers.at(-1));
@@ -404,6 +448,8 @@ class CanvasEditor {
   changed() {
     this.revision += 1;
     this.draw();
+    el("undo").disabled = !this.past.length;
+    el("redo").disabled = !this.future.length;
     el("export-design").disabled = !this.hasArtwork();
     this.onChange();
   }
@@ -461,11 +507,15 @@ class CanvasEditor {
     el("canvas-palette").hidden = !el("canvas-swatches").childElementCount || !this.selected || !!this.selected.image;
     el("layer-down").disabled = this.layers.indexOf(this.selected) <= 0;
     el("layer-up").disabled = !this.selected || this.selected === this.layers.at(-1);
+    el("undo").disabled = !this.past.length;
+    el("redo").disabled = !this.future.length;
     el("export-design").disabled = !this.hasArtwork();
     field("empty").hidden = this.layers.length > 0;
-    field("inspector").hidden = !this.selected;
+    field("inspector").hidden = !this.layers.length;
+    field("inspector").classList.toggle("no-selection", !this.selected);
     field("layer").replaceChildren(...this.layers.map((layer, index) =>
-      new Option(t(designTools[layer.type]) + " " + (index + 1), String(index), false, layer === this.selected)));
+      new Option(t(designTools[layer.type]) + " " + layer.id, String(index), false, layer === this.selected)));
+    if (!this.selected) field("layer").selectedIndex = -1;
     if (!this.selected) return;
     field("lettering-field").hidden = this.selected.type !== "text";
     field("object-color-field").hidden = this.selected.type === "image";
@@ -510,6 +560,7 @@ class CanvasEditor {
     const direction = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
     if (!direction) return;
     event.preventDefault();
+    this.checkpoint();
     const step = event.shiftKey ? .05 : .015;
     this.place(this.selected, this.selected.x + direction[0] * step, this.selected.y + direction[1] * step);
   }
@@ -601,6 +652,7 @@ class CanvasEditor {
     const from = this.layers.indexOf(this.selected);
     const to = from + delta;
     if (from < 0 || !this.layers[to]) return;
+    this.checkpoint();
     this.layers.splice(from, 1);
     this.layers.splice(to, 0, this.selected);
     this.refreshInspector();
@@ -737,8 +789,50 @@ let completedOrder;
 let canvasEditor;
 let canvasDraft;
 
+const phone = matchMedia("(max-width: 760px), (max-height: 480px) and (max-width: 960px)");
+// Keep the original controls and state when rotating or resizing.
+const mobileSlots = [
+  ["navigation", "menu-body"], ["shop-language", "menu-body"], ["theme-toggle", "menu-body"], ["lock", "menu-body"],
+  ["brand-filter", "filter-body", true], ["price-filter", "filter-body", true],
+  ["catalog-sort", "phone-sort", true], ["spec-filters", "filter-body"], ["catalog-color-filter", "filter-body"],
+  ["reset-catalog", "filter-body"], ["palette", "palette-sheet"], ["canvas-editor", "studio"],
+  ["show-palette", "account-tools"],
+].map(([id, target, wrapper]) => {
+  const node = wrapper ? el(id).parentElement : el(id);
+  const marker = document.createComment(id);
+  node.before(marker);
+  return { node, marker, target };
+});
+
+function closeSheets() {
+  for (const dialog of document.querySelectorAll(".sheet[open]")) dialog.close();
+}
+
+function layoutShop() {
+  closeSheets();
+  const compact = phone.matches && !!catalog;
+  document.body.classList.toggle("compact", compact);
+  for (const { node, marker, target } of mobileSlots) {
+    if (compact && node.id === "show-palette") el("open-cart").before(node);
+    else if (compact) el(target).append(node);
+    else marker.after(node);
+  }
+  if (catalog) {
+    updatePaletteShortcut();
+    if (compact && activeProduct?.options) updateStudioPreview();
+  }
+}
+
+function openSheet(id) {
+  hideCartNotice();
+  const dialog = el(id);
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
 function showShop(contents) {
   catalog = contents;
+  layoutShop();
   const brands = [...new Set(catalog.products.map(product => product.brand).filter(Boolean))];
   for (const brand of brands.sort(productNameOrder.compare)) {
     el("brand-filter").append(new Option(brand, brand));
@@ -793,6 +887,7 @@ function goTo(hash) {
 function renderRoute() {
   if (!catalog) return;
 
+  closeSheets();
   el("mini-cart").close();
   el("comparison").close();
   hideCartNotice();
@@ -952,7 +1047,7 @@ function togglePalette(product) {
 }
 
 function updatePaletteShortcut() {
-  el("show-palette").hidden = !palette.size || el("palette").getBoundingClientRect().bottom >= 0;
+  el("show-palette").hidden = !palette.size || (!phone.matches && el("palette").getBoundingClientRect().bottom >= 0);
 }
 
 function renderCanvasPalette() {
@@ -968,6 +1063,7 @@ function renderCanvasPalette() {
     button.style.backgroundColor = hex;
     button.addEventListener("click", () => {
       if (!canvasEditor.selected || canvasEditor.selected.image) return;
+      canvasEditor.checkpoint();
       canvasEditor.selected.color = hex;
       canvasEditor.refreshInspector();
       canvasEditor.changed();
@@ -980,11 +1076,13 @@ function renderCanvasPalette() {
 
 function renderPalette() {
   el("palette").hidden = !palette.size;
+  if (!palette.size) el("palette-sheet").close();
   const canvas = catalog.products.find(product => product.options?.length);
   el("design-palette").hidden = !canvas;
   if (canvas) el("design-palette").href = productHref(canvas);
   renderCanvasPalette();
   el("palette-count").textContent = "(" + palette.size + ")";
+  el("show-palette").setAttribute("aria-label", t("Meine Palette") + " · " + articleCount(palette.size));
   el("palette-error").hidden = true;
   el("palette-items").replaceChildren();
   let total = 0;
@@ -1275,6 +1373,9 @@ function renderProducts(category = activeCategory, fade = false) {
     });
   }
   el("catalog-count").textContent = articleCount(matches.length);
+  el("apply-filters").textContent = t("Anzeigen · {count}", { count: articleCount(matches.length) });
+  const count = activeColors.size + selectedSpecs().length + Number(!!el("brand-filter").value) + Number(!!el("price-filter").value);
+  el("filter-count").textContent = count ? "(" + count + ")" : "";
   el("catalog-empty").hidden = matches.length > 0;
   el("catalog-empty").textContent = favoritesOnly && !favorites.size
     ? t("Noch keine Favoriten. Wähle das Herz an einem Produkt.")
@@ -1381,6 +1482,7 @@ function renderDetail(product) {
   renderProductCopy(product);
   renderProductGallery(product);
 
+  el("studio-launch").hidden = !product.options;
   el("canvas-options").hidden = !product.options;
   el("canvas-editor").hidden = !product.options;
   el("detail-gallery").hidden = Boolean(product.options);
@@ -1444,7 +1546,7 @@ function comparisonToggle(product) {
     else comparison.delete(product);
     syncComparison();
   });
-  label.append(input, t("Vergleichen"));
+  label.append(input, t(input.disabled ? "Max. 3" : "Vergleichen"));
   return label;
 }
 
@@ -1453,6 +1555,7 @@ function syncComparison() {
   for (const input of document.querySelectorAll(".compare-toggle input")) {
     input.checked = ids.has(input.value);
     input.disabled = !input.checked && comparison.size >= comparisonLimit;
+    input.nextSibling.textContent = t(input.disabled ? "Max. 3" : "Vergleichen");
   }
   el("compare-bar").hidden = !comparison.size;
   for (const button of document.querySelectorAll(".open-comparison")) {
@@ -1510,7 +1613,7 @@ function renderComparison() {
   addRow("Farben", product => productColors(product).map(color => color[language]).join(", "));
   const keys = new Set(products.flatMap(product => Object.keys(product.specs ?? {})));
   for (const key of keys) addRow(key, product => product.specs?.[key]?.[language] ?? specValue(product, key));
-  el("compare-help").hidden = products.length > 1;
+  el("compare-help").hidden = products.length === 2;
   el("compare-content").replaceChildren(table);
 }
 
@@ -1613,9 +1716,21 @@ function detailUnitPrice() {
   return activeProduct.options?.[Number(el("canvas-size").value)]?.cents ?? activeProduct.cents;
 }
 
+function updateStudioPreview() {
+  const preview = el("studio-preview");
+  const ready = !!catalog && canvasEditor.hasArtwork();
+  preview.hidden = !ready;
+  if (ready) preview.src = canvasEditor.preview();
+  else preview.removeAttribute("src");
+  el("studio-label").textContent = t(ready ? "Entwurf bearbeiten" : "Leinwand gestalten");
+}
+
 function updateDetailPrice() {
   const format = activeProduct.options?.[Number(el("canvas-size").value)];
-  if (format) canvasEditor.setFormat(format);
+  if (format) {
+    canvasEditor.setFormat(format);
+    updateStudioPreview();
+  }
   el("detail-price").textContent = euros(detailUnitPrice());
 }
 
@@ -1674,13 +1789,13 @@ function showCartNotice(item, quantity, origin) {
   putProductImage(media.querySelector("img"), quantity ? image : undefined);
   el("cart-notice").hidden = false;
   const message = quantity
-    ? t("{quantity} × {name} im Warenkorb.", { quantity, name: productText(item.product, "name") })
+    ? t("{quantity} × {name} im Warenkorb.", { quantity: item.quantity, name: productText(item.product, "name") })
     : t("Die Höchstmenge für diesen Artikel ist erreicht.");
   el("shop-status").textContent = message;
   el("cart-announcement").textContent = message;
   clearTimeout(statusTimer);
-  scheduleCartNoticeHide(5200);
-  if (!quantity || !origin || reducedMotion.matches) return;
+  scheduleCartNoticeHide(phone.matches ? 2800 : 5200);
+  if (!quantity || !origin || reducedMotion.matches || phone.matches) return;
   playCartFlight(origin, media);
 }
 
@@ -1742,9 +1857,8 @@ function hideCartNotice() {
 }
 
 function scheduleCartNoticeHide(delay) {
-  if (getComputedStyle(el("cart-notice")).position === "fixed") {
-    statusTimer = setTimeout(hideCartNotice, delay);
-  }
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(hideCartNotice, delay);
 }
 
 const articleCount = (count) => count === 1 ? t("1 Artikel") : t("{count} Artikel", { count });
@@ -1891,6 +2005,7 @@ function completeOrder() {
   canvasDraft = undefined;
   el("canvas-description").value = "";
   canvasEditor.reset();
+  updateStudioPreview();
   el("cart-items").replaceChildren();
   el("review-items").replaceChildren();
   updateCartBadge();
@@ -1900,12 +2015,14 @@ function completeOrder() {
 function lockShop() {
   el("invite").value = "";
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
+  layoutShop();
   galleryViews = [];
   galleryAnimation?.cancel();
   catalogFade?.cancel();
   catalogFade = undefined;
   el("canvas-description").value = "";
   canvasEditor.reset();
+  updateStudioPreview();
   clearCanvasError();
   activeCategory = "Alle";
   catalogPosition = undefined;
@@ -1914,6 +2031,7 @@ function lockShop() {
   renderRecent();
   el("recent").open = false;
   renderSpecFilters();
+  closeSheets();
   el("mini-cart").close();
   el("comparison").close();
   comparison.clear();
@@ -1929,6 +2047,7 @@ function lockShop() {
   el("palette").hidden = true;
   el("show-palette").hidden = true;
   el("palette-count").textContent = "";
+  el("show-palette").removeAttribute("aria-label");
   el("palette-total").textContent = "";
   el("palette-error").textContent = "";
   el("related-products").replaceChildren();
@@ -1972,6 +2091,9 @@ function setLanguage(value) {
   currency = currencyFormat();
   productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
   for (const update of updateShellCopy) update();
+  if (matchMedia("(pointer: coarse)").matches) {
+    el("canvas-empty").textContent = t("Tippe unten auf ein Werkzeug. Ziehe das Element dann an seinen Platz.");
+  }
   el("unlock-message").textContent = "";
   el("invite").removeAttribute("aria-invalid");
   updateCartBadge();
@@ -1997,6 +2119,7 @@ function setLanguage(value) {
       el("canvas-description-error").textContent = t("Beschreibe dein Motiv oder ergänze die Vorschau mit Text, einer Form oder einem Bild.");
     }
     canvasEditor.refreshInspector();
+    updateStudioPreview();
     canvasEditor.message(canvasEditor.messageKey, canvasEditor.messageError);
   }
   if (!el("cart-view").hidden) renderOrderList(false);
@@ -2022,7 +2145,30 @@ if (window.top === window.self) {
   });
   canvasEditor = new CanvasEditor(clearCanvasError);
   el("canvas-description").addEventListener("input", clearCanvasError);
+  phone.addEventListener("change", layoutShop);
+  for (const button of document.querySelectorAll("[data-close]")) {
+    button.addEventListener("click", () => button.closest("dialog").close());
+  }
+  el("apply-filters").addEventListener("click", () => {
+    el("sortiment").scrollIntoView();
+  });
+  el("open-menu").addEventListener("click", () => openSheet("shop-menu"));
+  el("open-filters").addEventListener("click", () => openSheet("filter-sheet"));
+  el("phone-search").addEventListener("click", () => {
+    const focusSearch = () => {
+      el("sortiment").scrollIntoView();
+      el("product-query").focus({ preventScroll: true });
+    };
+    if (el("storefront").hidden) {
+      catalogPosition = undefined;
+      window.addEventListener("hashchange", focusSearch, { once: true });
+      goTo("#sortiment");
+    } else focusSearch();
+  });
+  el("studio").addEventListener("close", updateStudioPreview);
+  el("studio-launch").addEventListener("click", () => openSheet("studio"));
   el("show-canvas-editor").addEventListener("click", () => {
+    if (phone.matches) return openSheet("studio");
     el("canvas-editor").scrollIntoView();
     el("design-board").focus({ preventScroll: true });
   });
@@ -2066,10 +2212,10 @@ if (window.top === window.self) {
     button.addEventListener("click", () => {
       renderComparison();
       el("comparison").showModal();
-      el("comparison").scrollTop = 0;
+      el("compare-content").scrollTop = 0;
     });
   }
-  for (const dialog of [el("mini-cart"), el("comparison")]) {
+  for (const dialog of [el("mini-cart"), el("comparison"), ...document.querySelectorAll(".sheet")]) {
     dialog.addEventListener("click", event => {
       if (event.target.closest("a")) dialog.close();
       if (event.target !== dialog) return;
@@ -2097,6 +2243,7 @@ if (window.top === window.self) {
   el("color-picker").addEventListener("input", () => { el("match-result").textContent = ""; });
   document.addEventListener("scroll", updatePaletteShortcut, { passive: true });
   el("show-palette").addEventListener("click", () => {
+    if (phone.matches) return openSheet("palette-sheet");
     el("palette-heading").focus({ preventScroll: true });
     el("palette").scrollIntoView();
   });
@@ -2118,7 +2265,7 @@ if (window.top === window.self) {
     favoritesOnly = false;
     activeColors.clear();
     renderProducts("Alle", true);
-    el("product-query").focus();
+    if (!phone.matches) el("product-query").focus();
   });
   el("nav-catalog").addEventListener("click", (event) => {
     event.preventDefault();
@@ -2152,6 +2299,8 @@ if (window.top === window.self) {
       selectGalleryView(galleryIndex + (dx < 0 ? 1 : -1));
     }
   });
+  el("undo").addEventListener("click", () => canvasEditor.restore(canvasEditor.past, canvasEditor.future));
+  el("redo").addEventListener("click", () => canvasEditor.restore(canvasEditor.future, canvasEditor.past));
   el("layer-down").addEventListener("click", () => canvasEditor.reorder(-1));
   el("layer-up").addEventListener("click", () => canvasEditor.reorder(1));
   el("export-design").addEventListener("click", () => canvasEditor.download());
@@ -2169,6 +2318,7 @@ if (window.top === window.self) {
     catalogPosition = undefined;
     goTo("#sortiment");
     window.addEventListener("hashchange", () => {
+      if (phone.matches) return openSheet("palette-sheet");
       el("palette-heading").focus({ preventScroll: true });
       el("palette").scrollIntoView();
     }, { once: true });
@@ -2183,6 +2333,13 @@ if (window.top === window.self) {
     });
   }
   el("lock").addEventListener("click", lockShop);
+  el("storefront").addEventListener("keydown", event => {
+    if (!el("cart-notice").hidden && event.target.matches(".quick-add") &&
+        event.key === "Tab" && !event.shiftKey) {
+      event.preventDefault();
+      el("cart-notice").querySelector("a").focus({ preventScroll: true });
+    }
+  });
   el("cart-notice").addEventListener("focusin", () => clearTimeout(statusTimer));
   el("cart-notice").addEventListener("focusout", () => {
     scheduleCartNoticeHide(4000);
