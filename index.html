@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-Jmlf1QU9S4S9toK/mNyMd6WezErjebhfeyE9zJ7sdIAky3XpoB52rglKCy51+93O'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-RI7C1m5Tq1UK9EpSx9Yx8SnlgHduN+M/mzjrpHOyEORqT9R3xpcCKQH3Jtv5cWnn'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.08d66fa21aa57a31.css" integrity="sha384-CNZvohqlejGII0O4wg6Ua6AwDRHRQ8G0+gFxGeMJzXW44EWSkMEqSTUnimI/5roE">
-  <script type="module" src="./app.26695fd5053d4b84.js" integrity="sha384-Jmlf1QU9S4S9toK/mNyMd6WezErjebhfeyE9zJ7sdIAky3XpoB52rglKCy51+93O"></script>
+  <link rel="stylesheet" href="./style.9eb91e73cec48613.css" integrity="sha384-nrkec87EhhPtBCRF2SykIBZ5wlganjS64WATlQtjbyIlYyNnqVa5+msnXuo1dHqU">
+  <script type="module" src="./app.448ec2d66e53ab55.js" integrity="sha384-RI7C1m5Tq1UK9EpSx9Yx8SnlgHduN+M/mzjrpHOyEORqT9R3xpcCKQH3Jtv5cWnn"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -33,7 +33,7 @@
         <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
       </button>
       <div id="account-tools" class="account-tools" hidden>
-        <a id="open-cart" class="bag-link" href="#warenkorb" aria-label="Warenkorb, 0 Artikel">
+        <a id="open-cart" aria-haspopup="dialog" aria-controls="mini-cart" class="bag-link" href="#warenkorb" aria-label="Warenkorb, 0 Artikel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
           <span id="cart-count" aria-hidden="true">0</span>
         </a>
@@ -78,6 +78,13 @@
           <div class="hero-media">
             <img src="./spruehdosen-foto.webp" alt="">
           </div>
+        </section>
+        <section class="frame collection" id="collection" aria-labelledby="collection-title" hidden>
+          <div class="collection-heading">
+            <h2 id="collection-title">LS Kollektion</h2>
+            <button type="button" class="line-button" id="browse-collection">Alle anzeigen →</button>
+          </div>
+          <div id="collection-links"></div>
         </section>
         <section id="sortiment" class="frame catalog" aria-labelledby="catalog-title">
           <header class="catalog-header">
@@ -139,6 +146,7 @@
             <ul id="palette-items"></ul>
             <div class="palette-actions">
               <span id="palette-total" role="status"></span>
+              <a class="line-button" id="design-palette" hidden>Leinwand gestalten</a>
               <button type="button" id="buy-palette" class="primary">Palette in den Warenkorb</button>
             </div>
             <p id="palette-error" role="alert" hidden>Die Höchstmenge für diesen Artikel ist erreicht.</p>
@@ -152,6 +160,10 @@
           <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>
           <div class="palette-shortcut"><button type="button" id="show-palette" aria-controls="palette" hidden><span>Meine Palette</span> <span id="palette-count"></span> ↑</button></div>
           <div id="products" class="product-groups"></div>
+          <div id="compare-bar" hidden>
+            <button type="button" class="open-comparison" aria-haspopup="dialog"></button>
+            <button type="button" class="icon-button" id="clear-comparison" aria-label="Vergleich leeren">×</button>
+          </div>
         </section>
       </div>
 
@@ -173,8 +185,18 @@
           <div class="detail-copy">
             <p class="item-category" id="detail-category"></p>
             <h1 id="detail-title" tabindex="-1"></h1>
-            <p id="detail-price" class="detail-price"></p>
+            <div class="detail-pricing">
+              <p id="detail-price" class="detail-price"></p>
+              <span id="liter-price"></span>
+            </div>
+            <div id="detail-colors"></div>
+            <dl id="detail-highlights"></dl>
             <p id="detail-description" class="detail-description"></p>
+            <section id="set-contents" hidden>
+              <h2>Im Set</h2>
+              <div id="set-products"></div>
+              <button class="line-button" id="split-set" type="button">Einzelartikel zur Palette hinzufügen →</button>
+            </section>
             <form id="detail-form">
               <fieldset id="canvas-options" class="canvas-options" hidden>
                 <div><label for="canvas-size">Format</label><select id="canvas-size"></select></div>
@@ -207,6 +229,10 @@
                 <a href="#warenkorb">Warenkorb öffnen <span aria-hidden="true">→</span></a>
               </div>
             </div>
+            <div class="detail-comparison">
+              <div id="detail-toggle"></div>
+              <button type="button" class="open-comparison line-button" aria-haspopup="dialog" hidden></button>
+            </div>
             <p class="demo-note">Beispielpreis für die Schulprojekt-Demo.</p>
             <section id="product-specs" class="product-specs" aria-labelledby="product-specs-title" hidden>
               <h2 id="product-specs-title">Produktdetails</h2>
@@ -234,6 +260,15 @@
               <div id="canvas-object-color-field"><label for="canvas-object-color">Farbe</label><input id="canvas-object-color" type="color" value="#262626"></div>
               <div><label for="canvas-object-size">Größe</label><input id="canvas-object-size" type="range" min="10" max="90" value="28"></div>
               <button class="tool-button" id="canvas-remove" type="button">Entfernen</button>
+            </div>
+            <div id="canvas-palette" hidden>
+              <span>Meine Palette</span>
+              <div id="canvas-swatches"></div>
+            </div>
+            <div class="canvas-toolbar">
+              <button class="tool-button" id="layer-down" type="button" disabled>Nach hinten</button>
+              <button class="tool-button" id="layer-up" type="button" disabled>Nach vorne</button>
+              <button class="tool-button" id="export-design" type="button" disabled>PNG speichern</button>
             </div>
             <p class="canvas-help" id="canvas-help">Ziehe das gewählte Element oder verschiebe es mit den Pfeiltasten. Mit Umschalt geht es in größeren Schritten, mit Entf entfernst du es.</p>
             <p class="canvas-message" id="canvas-message" role="status" hidden></p>
@@ -305,6 +340,27 @@
     <span>Schulprojekt · Shop-Demo</span>
   </footer>
 
+  <dialog id="mini-cart" aria-labelledby="mini-title">
+    <header class="dialog-header">
+      <h2 id="mini-title" tabindex="-1">Warenkorb</h2>
+      <form method="dialog"><button class="icon-button" aria-label="Schließen" autofocus>×</button></form>
+    </header>
+    <p id="mini-empty">Dein Warenkorb ist leer.</p>
+    <ul class="order-list" id="mini-items" aria-label="Artikel im Warenkorb"></ul>
+    <div id="mini-summary">
+      <div class="mini-total"><span>Gesamt (Demo)</span><strong id="mini-total" role="status"></strong></div>
+      <a class="primary arrow-action" href="#warenkorb">Warenkorb öffnen<span aria-hidden="true">→</span></a>
+    </div>
+    <form method="dialog"><button class="line-button">Weiter einkaufen</button></form>
+  </dialog>
+  <dialog id="comparison" aria-labelledby="compare-title">
+    <header class="dialog-header">
+      <h2 id="compare-title">Produktvergleich</h2>
+      <form method="dialog"><button class="icon-button" aria-label="Schließen" autofocus>×</button></form>
+    </header>
+    <p id="compare-help">Wähle bis zu drei Produkte aus dem Sortiment.</p>
+    <div id="compare-content"></div>
+  </dialog>
   <dialog id="info" aria-labelledby="info-title">
     <header class="dialog-header">
       <h2 id="info-title">Über diese Demo</h2>

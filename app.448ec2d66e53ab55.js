@@ -1,4 +1,24 @@
 const translations = {
+  "LS Kollektion": ["LS collection", "Collection LS"],
+  "Alle anzeigen →": ["View all →", "Tout voir →"],
+  "Skizzenbücher": ["Sketchbooks", "Carnets"],
+  "Sets": ["Sets", "Coffrets"],
+  "Papier": ["Paper", "Papier"],
+  "Lineatur": ["Ruling", "Réglure"],
+  "Seiten": ["Pages", "Pages"],
+  "Im Set": ["In this set", "Dans ce coffret"],
+  "Einzelartikel zur Palette hinzufügen →": ["Add individual items to palette →", "Ajouter les articles à la palette →"],
+  "Nach hinten": ["Move backward", "Reculer"],
+  "Nach vorne": ["Move forward", "Avancer"],
+  "PNG speichern": ["Save PNG", "Enregistrer en PNG"],
+  "Produktvergleich": ["Product comparison", "Comparatif"],
+  "Vergleichen": ["Compare", "Comparer"],
+  "Vergleich leeren": ["Clear comparison", "Vider le comparatif"],
+  "{name} vergleichen": ["Compare {name}", "Comparer {name}"],
+  "Wähle bis zu drei Produkte aus dem Sortiment.": ["Choose up to three products from the catalog.", "Choisissez jusqu’à trois produits du catalogue."],
+  "Weiter einkaufen": ["Continue shopping", "Continuer mes achats"],
+  "Preis pro Liter": ["Price per liter", "Prix au litre"],
+  "Kategorie": ["Category", "Catégorie"],
   "Zuletzt angesehen": ["Recently viewed", "Articles consultés récemment"],
   "Verlauf löschen": ["Clear history", "Effacer l’historique"],
   "Suchvorschläge": ["Search suggestions", "Suggestions de recherche"],
@@ -384,6 +404,7 @@ class CanvasEditor {
   changed() {
     this.revision += 1;
     this.draw();
+    el("export-design").disabled = !this.hasArtwork();
     this.onChange();
   }
 
@@ -437,6 +458,10 @@ class CanvasEditor {
 
   refreshInspector() {
     const field = (name) => this.fields["canvas-" + name];
+    el("canvas-palette").hidden = !el("canvas-swatches").childElementCount || !this.selected || !!this.selected.image;
+    el("layer-down").disabled = this.layers.indexOf(this.selected) <= 0;
+    el("layer-up").disabled = !this.selected || this.selected === this.layers.at(-1);
+    el("export-design").disabled = !this.hasArtwork();
     field("empty").hidden = this.layers.length > 0;
     field("inspector").hidden = !this.selected;
     field("layer").replaceChildren(...this.layers.map((layer, index) =>
@@ -572,6 +597,28 @@ class CanvasEditor {
     }
   }
 
+  reorder(delta) {
+    const from = this.layers.indexOf(this.selected);
+    const to = from + delta;
+    if (from < 0 || !this.layers[to]) return;
+    this.layers.splice(from, 1);
+    this.layers.splice(to, 0, this.selected);
+    this.refreshInspector();
+    this.changed();
+  }
+
+  download() {
+    if (!this.hasArtwork()) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = this.board.width * 2;
+    canvas.height = this.board.height * 2;
+    this.draw(canvas.getContext("2d"), canvas, false);
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = "lackschnueffler.png";
+    link.click();
+  }
+
   preview() {
     if (!this.hasArtwork()) return "";
     const canvas = document.createElement("canvas");
@@ -659,7 +706,7 @@ async function unlockShop(event) {
 
 const maxQuantity = 99;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const categoryOrder = ["Spraydosen", "Marker", "Sprühköpfe", "Leinwände"];
+const categoryOrder = ["Spraydosen", "Marker", "Sprühköpfe", "Skizzenbücher", "Sets", "Leinwände"];
 const nameCollatorOptions = { numeric: true, sensitivity: "base" };
 let productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
 const priceRanges = {
@@ -672,6 +719,8 @@ const views = ["storefront", "detail-view", "cart-view", "review-view", "success
 let activeCategory = "Alle";
 const activeColors = new Set();
 const favorites = new Set();
+const comparison = new Set();
+const comparisonLimit = 3;
 let recentProducts = [];
 const searchIndex = new WeakMap();
 const palette = new Map();
@@ -708,6 +757,7 @@ function showShop(contents) {
   }
   renderColorOptions();
   readSwatches();
+  renderCollection();
   renderProducts("Alle");
   renderPhotoCredits();
   el("gate").hidden = true;
@@ -715,6 +765,24 @@ function showShop(contents) {
   el("account-tools").hidden = false;
   el("shop").hidden = false;
   renderRoute();
+}
+
+function renderCollection() {
+  const featured = ["ls-book-0", "ls-ink-3", "ls-set-2"]
+    .map(id => catalog.products.find(product => product.id === id)).filter(Boolean);
+  el("collection").hidden = !featured.length;
+  el("collection-links").replaceChildren(...featured.map(product => {
+    const link = document.createElement("a");
+    link.href = productHref(product);
+    const copy = document.createElement("span");
+    const title = document.createElement("strong");
+    title.textContent = productText(product, "name");
+    copy.append(t(product.category), title, euros(product.cents) + "  →");
+    const image = document.createElement("img");
+    putProductImage(image, product);
+    link.append(copy, image);
+    return link;
+  }));
 }
 
 function goTo(hash) {
@@ -725,6 +793,8 @@ function goTo(hash) {
 function renderRoute() {
   if (!catalog) return;
 
+  el("mini-cart").close();
+  el("comparison").close();
   hideCartNotice();
   closeSuggestions();
   saveCanvasDraft();
@@ -885,8 +955,35 @@ function updatePaletteShortcut() {
   el("show-palette").hidden = !palette.size || el("palette").getBoundingClientRect().bottom >= 0;
 }
 
+function renderCanvasPalette() {
+  const colors = new Set([...palette.values()].flatMap(product => product.colors ?? []));
+  const buttons = [];
+  for (const id of colors) {
+    if (!swatches.has(id)) continue;
+    const hex = "#" + swatches.get(id).map(value => value.toString(16).padStart(2, "0")).join("");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.title = catalog.colors[id][language];
+    button.setAttribute("aria-label", button.title);
+    button.style.backgroundColor = hex;
+    button.addEventListener("click", () => {
+      if (!canvasEditor.selected || canvasEditor.selected.image) return;
+      canvasEditor.selected.color = hex;
+      canvasEditor.refreshInspector();
+      canvasEditor.changed();
+    });
+    buttons.push(button);
+  }
+  el("canvas-swatches").replaceChildren(...buttons);
+  canvasEditor.refreshInspector();
+}
+
 function renderPalette() {
   el("palette").hidden = !palette.size;
+  const canvas = catalog.products.find(product => product.options?.length);
+  el("design-palette").hidden = !canvas;
+  if (canvas) el("design-palette").href = productHref(canvas);
+  renderCanvasPalette();
   el("palette-count").textContent = "(" + palette.size + ")";
   el("palette-error").hidden = true;
   el("palette-items").replaceChildren();
@@ -945,6 +1042,8 @@ function normalizeSearch(value) {
 function matchesSearch(product, words) {
   if (!words.length) return true;
   if (!searchIndex.has(product)) searchIndex.set(product, normalizeSearch([
+    ...(product.colors ?? []).flatMap(id => Object.values(catalog.colors?.[id] ?? {})),
+    ...setProducts(product).map(item => item.name),
     product.id, product.brand, product.name, product.description, product.category, ...(translations[product.category] ?? []),
     ...Object.values(product.translations ?? {}).flatMap(({ name, description }) => [name, description]),
     ...Object.values(product.specs ?? {}).flatMap(values => Object.values(values)),
@@ -1035,7 +1134,7 @@ function navigateSuggestions(event) {
   }
 }
 
-const specFields = ["Füllmenge", "Druck", "Finish", "Farbbasis", "Spitze", "Strich",
+const specFields = ["Format", "Papier", "Lineatur", "Seiten", "Füllmenge", "Druck", "Finish", "Farbbasis", "Spitze", "Strich",
   "Sprühbild", "Farbausstoß", "Füllung", "Bauart", "Effekt", "Ausrichtung", "Einsatz"];
 
 function specValue(product, key) {
@@ -1221,6 +1320,8 @@ function renderProductCard(product, related = false) {
       el("favorite-count").textContent = favorites.size;
     }
   });
+  const article = card.querySelector("article");
+  article.append(comparisonToggle(product));
   if (product.options) return card;
   const actions = document.createElement("div");
   actions.className = "product-actions";
@@ -1250,7 +1351,7 @@ function renderProductCard(product, related = false) {
     showCartNotice(item, added, quickAdd);
   });
   actions.append(quickAdd);
-  card.querySelector("article").append(actions);
+  article.append(actions);
   return card;
 }
 
@@ -1296,7 +1397,7 @@ function renderDetail(product) {
 function renderRelated(product) {
   const matches = [];
   for (const other of catalog.products) {
-    if (other.id === product.id) continue;
+    if (other.id === product.id || product.includes?.includes(other.id)) continue;
     const sameColor = product.colors?.some(id => other.colors?.includes(id));
     const sameBrand = product.brand && product.brand === other.brand;
     const accessory = (product.category === "Spraydosen" && other.category === "Sprühköpfe")
@@ -1310,10 +1411,127 @@ function renderRelated(product) {
   el("related-products").replaceChildren(...matches.slice(0, 4).map(({ other }) => renderProductCard(other, true)));
 }
 
+function pricePerLiter(product) {
+  const match = specValue(product, "Füllmenge").match(/^(\d+(?:[.,]\d+)?)\s*(ml|l)$/i);
+  if (!match || product.options) return "";
+  const liters = Number(match[1].replace(",", ".")) / (match[2].toLowerCase() === "ml" ? 1000 : 1);
+  return liters > 0 ? euros(Math.round(product.cents / liters)) + " / l" : "";
+}
+
+function colorSamples(product) {
+  return productColors(product).map(color => {
+    const sample = document.createElement("span");
+    sample.className = "detail-sample";
+    const dot = document.createElement("span");
+    dot.className = "catalog-color-swatch";
+    dot.style.setProperty("--swatch", color.swatch);
+    sample.append(dot, color[language]);
+    return sample;
+  });
+}
+
+function comparisonToggle(product) {
+  const label = document.createElement("label");
+  label.className = "compare-toggle";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = product.id;
+  input.checked = comparison.has(product);
+  input.disabled = !input.checked && comparison.size >= comparisonLimit;
+  input.setAttribute("aria-label", t("{name} vergleichen", { name: productText(product, "name") }));
+  input.addEventListener("change", () => {
+    if (input.checked && comparison.size < comparisonLimit) comparison.add(product);
+    else comparison.delete(product);
+    syncComparison();
+  });
+  label.append(input, t("Vergleichen"));
+  return label;
+}
+
+function syncComparison() {
+  const ids = new Set([...comparison].map(product => product.id));
+  for (const input of document.querySelectorAll(".compare-toggle input")) {
+    input.checked = ids.has(input.value);
+    input.disabled = !input.checked && comparison.size >= comparisonLimit;
+  }
+  el("compare-bar").hidden = !comparison.size;
+  for (const button of document.querySelectorAll(".open-comparison")) {
+    button.hidden = !comparison.size;
+    button.textContent = t("Produktvergleich") + " · " + comparison.size + "/" + comparisonLimit;
+  }
+}
+
+function renderComparison() {
+  const products = [...comparison];
+  const table = document.createElement("table");
+  table.setAttribute("aria-labelledby", "compare-title");
+  table.style.setProperty("--columns", products.length);
+  const head = table.createTHead().insertRow();
+  head.append(document.createElement("th"));
+  for (const product of products) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    const link = document.createElement("a");
+    link.href = productHref(product);
+    const image = document.createElement("img");
+    const name = productText(product, "name");
+    link.append(image, name);
+    putProductImage(image, product);
+    const remove = stepperButton("×", t("{name} entfernen", { name }), () => {
+      comparison.delete(product);
+      syncComparison();
+      if (comparison.size) {
+        renderComparison();
+        el("compare-content").querySelector("button").focus();
+      } else {
+        el("comparison").close();
+        el(el("detail-view").hidden ? "catalog-title" : "detail-title").focus();
+      }
+    });
+    remove.className = "icon-button";
+    cell.append(link, remove);
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  function addRow(label, getValue) {
+    const values = products.map(getValue);
+    if (!values.some(Boolean)) return;
+    const row = body.insertRow();
+    const title = document.createElement("th");
+    title.scope = "row";
+    title.textContent = t(label);
+    row.append(title);
+    for (const value of values) row.insertCell().textContent = value || "—";
+  }
+  addRow("Preis", product => (product.options ? t("ab") + " " : "") + euros(startingPrice(product)));
+  addRow("Preis pro Liter", pricePerLiter);
+  addRow("Marke", product => product.brand);
+  addRow("Kategorie", product => t(product.category));
+  addRow("Farben", product => productColors(product).map(color => color[language]).join(", "));
+  const keys = new Set(products.flatMap(product => Object.keys(product.specs ?? {})));
+  for (const key of keys) addRow(key, product => product.specs?.[key]?.[language] ?? specValue(product, key));
+  el("compare-help").hidden = products.length > 1;
+  el("compare-content").replaceChildren(table);
+}
+
+function setProducts(product) {
+  return (product.includes ?? []).map(id => catalog.products.find(item => item.id === id)).filter(Boolean);
+}
+
 function renderProductCopy(product) {
+  const included = setProducts(product);
+  el("set-contents").hidden = !included.length;
+  el("set-products").replaceChildren(...included.map(item => {
+    const link = compactProduct(item, "a");
+    link.href = productHref(item);
+    return link;
+  }));
   renderRelated(product);
   el("detail-crumb").textContent = t(product.category);
-  el("detail-category").textContent = t(product.category);
+  el("detail-category").textContent = [product.brand, t(product.category)].filter(Boolean).join(" · ");
+  el("liter-price").textContent = pricePerLiter(product);
+  el("detail-colors").replaceChildren(...colorSamples(product));
+  el("detail-toggle").replaceChildren(comparisonToggle(product));
   el("detail-title").textContent = productText(product, "name");
   el("detail-description").textContent = productText(product, "description");
   const rows = Object.entries(product.specs ?? {}).map(([label, values]) => {
@@ -1325,8 +1543,11 @@ function renderProductCopy(product) {
     row.append(term, description);
     return row;
   });
-  el("spec-values").replaceChildren(...rows);
-  el("product-specs").hidden = !rows.length;
+  const highlights = rows.filter(row => row.lastChild.textContent.length <= 32 &&
+    row.firstChild.textContent !== t("Farbton")).slice(0, 3);
+  el("detail-highlights").replaceChildren(...highlights.map(row => row.cloneNode(true)));
+  el("spec-values").replaceChildren(...rows.filter(row => !highlights.includes(row)));
+  el("product-specs").hidden = rows.length === highlights.length;
 }
 
 function renderProductGallery(product, selectedView = 0) {
@@ -1549,7 +1770,36 @@ function renderOrderList(review) {
   updateOrderSummary(review);
 }
 
-function createOrderRow(key, item, review) {
+function openMiniCart(event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  hideCartNotice();
+  const items = el("mini-items");
+  items.replaceChildren(...Array.from(cart, ([key, item]) => createOrderRow(key, item, false, true)));
+  updateMiniCart();
+  el("mini-cart").showModal();
+  el("mini-cart").scrollTop = 0;
+  items.scrollTop = 0;
+}
+
+function updateMiniCart() {
+  const summary = cartTotals();
+  updateCartBadge(summary);
+  el("mini-empty").hidden = !!summary.count;
+  el("mini-summary").hidden = !summary.count;
+  el("mini-total").textContent = euros(summary.total);
+  if (!el("cart-view").hidden) renderOrderList(false);
+  if (!el("review-view").hidden) {
+    if (summary.count) renderOrderList(true);
+    else {
+      history.replaceState(null, "", "#warenkorb");
+      renderOrderList(false);
+      showView("cart-view", "cart-title");
+    }
+  }
+}
+
+function createOrderRow(key, item, review, mini = false) {
   const row = el("order-item-template").content.firstElementChild.cloneNode(true);
   const image = row.querySelector("img");
   putProductImage(image, item.preview ? { image: item.preview } : item.product);
@@ -1588,15 +1838,17 @@ function createOrderRow(key, item, review) {
     const next = row.nextElementSibling ?? row.previousElementSibling;
     cart.delete(key);
     row.remove();
-    updateOrderSummary(false);
-    (next?.querySelector(".order-product") ?? el("cart-title")).focus();
+    if (mini) updateMiniCart();
+    else updateOrderSummary(false);
+    (next?.querySelector(".order-product") ?? el(mini ? "mini-title" : "cart-title")).focus();
   });
 
   function change(delta) {
     item.quantity = Math.min(maxQuantity, Math.max(1, item.quantity + delta));
     refreshRow();
     animateAmount(amount, delta);
-    updateOrderSummary(false);
+    if (mini) updateMiniCart();
+    else updateOrderSummary(false);
   }
 
   function refreshRow() {
@@ -1662,9 +1914,17 @@ function lockShop() {
   renderRecent();
   el("recent").open = false;
   renderSpecFilters();
+  el("mini-cart").close();
+  el("comparison").close();
+  comparison.clear();
+  syncComparison();
+  for (const id of ["mini-items", "mini-total", "compare-content", "detail-toggle", "detail-highlights", "liter-price", "detail-colors"]) el(id).replaceChildren();
   favorites.clear();
   palette.clear();
   swatches.clear();
+  el("collection").hidden = true;
+  el("design-palette").removeAttribute("href");
+  for (const id of ["collection-links", "set-products", "canvas-swatches"]) el(id).replaceChildren();
   el("palette-items").replaceChildren();
   el("palette").hidden = true;
   el("show-palette").hidden = true;
@@ -1722,6 +1982,8 @@ function setLanguage(value) {
   for (const option of el("catalog-colors").children) {
     option.querySelector(".catalog-color-name").textContent = catalog.colors[option.dataset.color][language];
   }
+  syncComparison();
+  renderCollection();
   renderSpecFilters(true);
   renderRecent();
   renderProducts(activeCategory);
@@ -1788,6 +2050,33 @@ if (window.top === window.self) {
   queryField.addEventListener("keydown", navigateSuggestions);
   queryField.addEventListener("blur", closeSuggestions);
   el("spec-filters").addEventListener("change", () => renderProducts(activeCategory, true));
+  el("open-cart").addEventListener("click", openMiniCart);
+  el("mini-cart").addEventListener("close", () => {
+    if (!el("mini-cart").open) el("mini-items").replaceChildren();
+  });
+  el("comparison").addEventListener("close", () => {
+    if (!el("comparison").open) el("compare-content").replaceChildren();
+  });
+  el("clear-comparison").addEventListener("click", () => {
+    comparison.clear();
+    syncComparison();
+    el("catalog-title").focus();
+  });
+  for (const button of document.querySelectorAll(".open-comparison")) {
+    button.addEventListener("click", () => {
+      renderComparison();
+      el("comparison").showModal();
+      el("comparison").scrollTop = 0;
+    });
+  }
+  for (const dialog of [el("mini-cart"), el("comparison")]) {
+    dialog.addEventListener("click", event => {
+      if (event.target.closest("a")) dialog.close();
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+  }
   el("dismiss-notice").addEventListener("click", hideCartNotice);
   el("clear-recent").addEventListener("click", () => {
     recentProducts = [];
@@ -1862,6 +2151,27 @@ if (window.top === window.self) {
     if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       selectGalleryView(galleryIndex + (dx < 0 ? 1 : -1));
     }
+  });
+  el("layer-down").addEventListener("click", () => canvasEditor.reorder(-1));
+  el("layer-up").addEventListener("click", () => canvasEditor.reorder(1));
+  el("export-design").addEventListener("click", () => canvasEditor.download());
+  el("browse-collection").addEventListener("click", () => {
+    el("catalog-search").reset();
+    activeColors.clear();
+    favoritesOnly = false;
+    el("brand-filter").value = "Lackschnüffler";
+    renderProducts("Alle", true);
+    goTo("#sortiment");
+  });
+  el("split-set").addEventListener("click", () => {
+    for (const item of setProducts(activeProduct)) palette.set(item.id, item);
+    renderPalette();
+    catalogPosition = undefined;
+    goTo("#sortiment");
+    window.addEventListener("hashchange", () => {
+      el("palette-heading").focus({ preventScroll: true });
+      el("palette").scrollIntoView();
+    }, { once: true });
   });
   el("canvas-size").addEventListener("change", updateDetailPrice);
   el("detail-form").addEventListener("submit", addDetailToCart);
