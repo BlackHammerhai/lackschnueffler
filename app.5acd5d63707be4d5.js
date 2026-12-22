@@ -143,6 +143,7 @@ const translations = {
   "Was soll zu sehen sein? Welche Farben oder Schriftzüge wünschst du dir?": ["What should it show? Which colours or lettering would you like?", "Que souhaitez-vous représenter ? Quelles couleurs ou inscriptions voulez-vous ?"],
   "Ergänze eine Beschreibung, eine Skizze oder ein eigenes Bild. Der Entwurf bleibt in diesem Tab.": ["Add a description, sketch or your own image. The design stays in this tab.", "Ajoutez une description, un croquis ou une image. Le projet reste dans cet onglet."],
   "Zur Motivvorschau ↓": ["Go to design preview ↓", "Voir l’aperçu du motif ↓"],
+  "{quantity} × {name} entfernt.": ["Removed {quantity} × {name}.", "Retrait du panier : {quantity} × {name}."],
   "Menge": ["Quantity", "Quantité"],
   "Menge verringern": ["Decrease quantity", "Diminuer la quantité"],
   "Menge erhöhen": ["Increase quantity", "Augmenter la quantité"],
@@ -903,6 +904,7 @@ function goTo(hash) {
 }
 
 function renderRoute() {
+  clearUndo();
   if (!catalog) return;
 
   closeSheets();
@@ -1699,8 +1701,9 @@ function renderProductCard(product, related = false) {
   actions.append(more);
   if (product.options) return card;
   const quickAdd = el("quick-add-template").content.firstElementChild.cloneNode(true);
-  quickAdd.title = t("{name} in den Warenkorb", { name: productText(product, "name") });
-  quickAdd.setAttribute("aria-label", quickAdd.title);
+  quickAdd.dataset.product = product.id;
+  quickAdd.dataset.name = productText(product, "name");
+  syncQuickAdd(quickAdd);
   quickAdd.addEventListener("click", () => {
     const item = cart.get(product.id) ?? { product, cents: product.cents, quantity: 0 };
     const added = item.quantity < maxQuantity ? 1 : 0;
@@ -1973,10 +1976,30 @@ function selectGalleryView(index, animate = true) {
   }
 }
 
+function bindQuantity(input, read, write) {
+  input.addEventListener("focus", () => input.select());
+  input.addEventListener("input", () => {
+    if (!input.value) return;
+    if (!/^\d+$/.test(input.value)) {
+      input.value = read();
+      input.select();
+      return;
+    }
+    write(Math.min(maxQuantity, Math.max(1, Number(input.value))));
+  });
+  input.addEventListener("blur", () => { input.value = read(); });
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      input.blur();
+    }
+  });
+}
+
 function updateDetailQuantity(change) {
   detailQuantity = Math.min(maxQuantity, Math.max(1, detailQuantity + change));
   const amount = el("detail-quantity");
-  amount.textContent = detailQuantity;
+  amount.value = detailQuantity;
   if (change) animateAmount(amount, change);
   el("detail-minus").disabled = detailQuantity === 1;
   el("detail-plus").disabled = detailQuantity === maxQuantity;
@@ -2152,7 +2175,18 @@ function cartTotals() {
   return { total, count };
 }
 
+function syncQuickAdd(button) {
+  const name = button.dataset.name;
+  const quantity = cart.get(button.dataset.product)?.quantity;
+  const add = t("{name} in den Warenkorb", { name });
+  if (quantity) button.dataset.quantity = quantity;
+  else delete button.dataset.quantity;
+  button.title = quantity ? t("{quantity} × {name} im Warenkorb.", { quantity, name }) + " " + add : add;
+  button.setAttribute("aria-label", button.title);
+}
+
 function updateCartBadge(summary = cartTotals()) {
+  el("products").querySelectorAll(".quick-add").forEach(syncQuickAdd);
   el("cart-count").textContent = summary.count;
   el("open-cart").setAttribute("aria-label", t("Warenkorb, {count}", { count: articleCount(summary.count) }));
 }
@@ -2166,6 +2200,7 @@ function renderOrderList(review) {
 function openMiniCart(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
+  clearUndo();
   hideCartNotice();
   const items = el("mini-items");
   items.replaceChildren(...Array.from(cart, ([key, item]) => createOrderRow(key, item, false, true)));
@@ -2190,6 +2225,44 @@ function updateMiniCart() {
       showView("cart-view", "cart-title");
     }
   }
+}
+
+function clearUndo() {
+  document.querySelector(".cart-undo")?.remove();
+}
+
+function offerUndo(key, item, index, mini) {
+  clearUndo();
+  const bar = document.createElement("div");
+  bar.className = "cart-undo";
+  const message = document.createElement("span");
+  message.id = "removed-item";
+  message.textContent = t("{quantity} × {name} entfernt.", {
+    quantity: item.quantity, name: productText(item.product, "name"),
+  });
+  const undo = document.createElement("button");
+  undo.type = "button";
+  undo.className = "line-button";
+  undo.textContent = t("Rückgängig");
+  undo.setAttribute("aria-describedby", message.id);
+  undo.addEventListener("click", () => {
+    // Restore the original position while keeping edits to other lines.
+    const entries = [...cart];
+    entries.splice(index, 0, [key, item]);
+    cart.clear();
+    for (const [id, value] of entries) cart.set(id, value);
+    clearUndo();
+    const list = el(mini ? "mini-items" : "cart-items");
+    const row = createOrderRow(key, item, false, mini);
+    list.insertBefore(row, list.children[index] ?? null);
+    if (mini) updateMiniCart();
+    else updateOrderSummary(false);
+    row.querySelector(".order-product").focus();
+  });
+  bar.append(message, undo);
+  if (mini) el("mini-items").after(bar);
+  else el("cart-title").after(bar);
+  undo.focus();
 }
 
 function createOrderRow(key, item, review, mini = false) {
@@ -2221,31 +2294,35 @@ function createOrderRow(key, item, review, mini = false) {
   stepper.className = "stepper";
   stepper.setAttribute("role", "group");
   stepper.setAttribute("aria-label", t("Menge für {name}", { name: productText(item.product, "name") }));
-  const amount = document.createElement("output");
+  const amount = document.createElement("input");
+  amount.inputMode = "numeric";
+  amount.autocomplete = "off";
+  amount.setAttribute("aria-label", stepper.getAttribute("aria-label"));
+  bindQuantity(amount, () => item.quantity, value => change(value - item.quantity, false));
   const minus = stepperButton("−", t("Menge verringern: {name}", { name: productText(item.product, "name") }), () => change(-1));
   const plus = stepperButton("+", t("Menge erhöhen: {name}", { name: productText(item.product, "name") }), () => change(1));
   const remove = row.querySelector(".remove-item");
   remove.hidden = false;
   remove.setAttribute("aria-label", t("{name} entfernen", { name: productText(item.product, "name") }));
   remove.addEventListener("click", () => {
-    const next = row.nextElementSibling ?? row.previousElementSibling;
+    const index = [...cart.keys()].indexOf(key);
     cart.delete(key);
     row.remove();
     if (mini) updateMiniCart();
     else updateOrderSummary(false);
-    (next?.querySelector(".order-product") ?? el(mini ? "mini-title" : "cart-title")).focus();
+    offerUndo(key, item, index, mini);
   });
 
-  function change(delta) {
+  function change(delta, animate = true) {
     item.quantity = Math.min(maxQuantity, Math.max(1, item.quantity + delta));
     refreshRow();
-    animateAmount(amount, delta);
+    if (animate) animateAmount(amount, delta);
     if (mini) updateMiniCart();
     else updateOrderSummary(false);
   }
 
   function refreshRow() {
-    amount.textContent = item.quantity;
+    amount.value = item.quantity;
     minus.disabled = item.quantity === 1;
     plus.disabled = item.quantity === maxQuantity;
     lineTotal.textContent = euros(item.cents * item.quantity);
@@ -2292,6 +2369,7 @@ function completeOrder() {
 }
 
 function lockShop() {
+  clearUndo();
   clearWorkshop();
   el("invite").value = "";
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
@@ -2363,6 +2441,7 @@ function setTheme(dark) {
 }
 
 function setLanguage(value) {
+  clearUndo();
   if (!Object.hasOwn(languages, value)) return;
   language = value;
   document.documentElement.lang = value;
@@ -2487,7 +2566,10 @@ if (window.top === window.self) {
   el("spec-filters").addEventListener("change", () => renderProducts(activeCategory, true));
   el("open-cart").addEventListener("click", openMiniCart);
   el("mini-cart").addEventListener("close", () => {
-    if (!el("mini-cart").open) el("mini-items").replaceChildren();
+    if (!el("mini-cart").open) {
+      el("mini-cart").querySelector(".cart-undo")?.remove();
+      el("mini-items").replaceChildren();
+    }
   });
   el("comparison").addEventListener("close", () => {
     if (!el("comparison").open) el("compare-content").replaceChildren();
@@ -2566,6 +2648,10 @@ if (window.top === window.self) {
     event.preventDefault();
     catalogPosition = undefined;
     goTo("#sortiment");
+  });
+  bindQuantity(el("detail-quantity"), () => detailQuantity, value => {
+    detailQuantity = value;
+    updateDetailQuantity(0);
   });
   el("detail-minus").addEventListener("click", () => updateDetailQuantity(-1));
   el("detail-plus").addEventListener("click", () => updateDetailQuantity(1));

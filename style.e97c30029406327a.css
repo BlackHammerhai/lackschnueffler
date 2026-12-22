@@ -786,3 +786,12 @@ html:has(.sheet[open]) { overflow: hidden; }
 @media (min-width: 761px) {
   #filter-sheet, #history-sheet, #actions-sheet { margin: auto; padding: 1.5rem; border: 1px solid var(--line); width: min(94%, 31rem); }
 }
+
+.stepper input { width: 2rem; min-width: 0; min-height: 0; padding: 0; border: 0; background: var(--surface); color: inherit; text-align: center; font: 700 1rem system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.stepper input:focus-visible { outline-offset: -2px; }
+.quick-add[data-quantity] { position: relative; }
+.quick-add[data-quantity]::after { content: attr(data-quantity); position: absolute; top: 0; right: 0; min-width: 1.15rem; padding: 0 .18rem; border-radius: 1rem; background: var(--accent); color: var(--bg); font: 700 .73rem/1.15rem system-ui, sans-serif; }
+.cart-undo { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .25rem .75rem; background: var(--surface); border-left: 3px solid var(--accent); font-size: .9rem; overflow-wrap: anywhere; }
+.cart-undo .line-button { width: auto; flex: none; min-height: 44px; color: var(--accent); }
+#mini-cart .cart-undo button { width: auto; }
+#cart-view .cart-undo { margin-bottom: 1rem; }
