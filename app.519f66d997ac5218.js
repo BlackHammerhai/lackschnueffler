@@ -1068,7 +1068,7 @@ function showShop(contents) {
 }
 
 function renderCollection() {
-  const featured = ["ls-book-0", "ls-ink-3", "ls-set-2"]
+  const featured = ["ls-book-0", "ls-book-3", "ls-set-2"]
     .map(id => catalog.products.find(product => product.id === id)).filter(Boolean);
   el("collection").hidden = !featured.length;
   el("collection-links").replaceChildren(...featured.map(product => {
