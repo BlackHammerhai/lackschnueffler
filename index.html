@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-L0lEN/WcgOVzIVlHqOqL8RsOJqeGJ2cANRGUSbJjU9IsJiC1WL9gHmM/xZG80X8S'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-2voLbZLHFqG/v7wT37pg/oz7t12/xJ1xa41sMKCYqA03hAREIPRUtmg6c+8VCYxM'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.a2b5af601445deb7.css" integrity="sha384-orWvYBRF3rdTvWmz6iALUJaSTXZX7irDLW7+MPEthmrrE3viNoCOik1ZvT2nnlrG">
-  <script type="module" src="./app.2f494437f59c80e5.js" integrity="sha384-L0lEN/WcgOVzIVlHqOqL8RsOJqeGJ2cANRGUSbJjU9IsJiC1WL9gHmM/xZG80X8S"></script>
+  <link rel="stylesheet" href="./style.43f2e1ed45ce3df9.css" integrity="sha384-Q/Lh7UXOPfnXRaNJQd69wEnTxA4TrAcglMVawSHuh3pPyCxNUKLiU9zK7B7TWwTf">
+  <script type="module" src="./app.dafa0b6d92c716a1.js" integrity="sha384-2voLbZLHFqG/v7wT37pg/oz7t12/xJ1xa41sMKCYqA03hAREIPRUtmg6c+8VCYxM"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -95,64 +95,69 @@
         <section id="sortiment" class="frame catalog" aria-labelledby="catalog-title">
           <header class="catalog-header">
             <h2 id="catalog-title" tabindex="-1">Sortiment</h2>
-            <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
+            <p id="catalog-count" role="status"></p>
+            <button type="button" class="icon-button" id="recent" title="Zuletzt angesehen" aria-label="Zuletzt angesehen" aria-haspopup="dialog" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>
+            </button>
+            <button id="favorites-only" class="icon-button" title="Favoriten" type="button" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21 3.5 12.5C-3 5.5 6-1 12 5.5 18-1 27 5.5 20.5 12.5Z"/></svg><span class="visually-hidden">Favoriten</span> <span id="favorite-count">0</span></button>
           </header>
-          <details id="recent" hidden>
-            <summary><span>Zuletzt angesehen</span> <span id="recent-count"></span></summary>
-            <div id="recent-products"></div>
-            <button type="button" class="line-button" id="clear-recent">Verlauf löschen</button>
-          </details>
+          <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
           <form id="catalog-search" class="catalog-search" role="search" aria-label="Produktsuche">
-            <div class="catalog-search-fields">
-              <div class="query-field"><label for="product-query">Produktsuche</label><input id="product-query" type="search" placeholder="Name, Modell oder Stichwort" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
-                <div id="suggestions" role="listbox" aria-label="Suchvorschläge" hidden></div>
-              </div>
-              <div><label for="brand-filter">Marke</label><select id="brand-filter"><option value="">Alle Marken</option></select></div>
-              <div><label for="price-filter">Preis</label><select id="price-filter">
-                <option value="">Alle Preise</option>
-                <option value="budget">Unter 1 €</option>
-                <option value="low">1 € bis unter 5 €</option>
-                <option value="mid">5 € bis unter 10 €</option>
-                <option value="high">Ab 10 €</option>
-              </select></div>
-              <div><label for="catalog-sort">Sortierung</label><select id="catalog-sort">
-                <option value="">Nach Kategorie</option>
-                <option value="name">Name A–Z</option>
-                <option value="brand">Marke A–Z</option>
-                <option value="asc">Preis aufsteigend</option>
-                <option value="desc">Preis absteigend</option>
-              </select></div>
+            <div class="query-field"><label class="visually-hidden" for="product-query">Produktsuche</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="product-query" type="search" placeholder="Suchen" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+              <div id="suggestions" role="listbox" aria-label="Suchvorschläge" hidden></div>
             </div>
-            <div class="phone phone-filters">
-              <button id="open-filters" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Filter</span><span id="filter-count"></span></button>
-              <div id="phone-sort"></div>
-            </div>
+            <button id="open-filters" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Filter</span><span id="filter-count"></span></button>
             <dialog class="sheet" id="filter-sheet" aria-labelledby="filter-title">
-              <header class="dialog-header"><h2 id="filter-title">Filter</h2><button class="icon-button" type="button" data-close aria-label="Schließen">×</button></header>
-              <div class="sheet-body" id="filter-body"></div>
+              <header class="dialog-header"><h2 id="filter-title">Filter &amp; Sortierung</h2><button class="icon-button" type="button" data-close aria-label="Schließen">×</button></header>
+              <div class="sheet-body" id="filter-body">
+                <div><label for="catalog-sort">Sortierung</label><select id="catalog-sort">
+                  <option value="">Nach Kategorie</option>
+                  <option value="name">Name A–Z</option>
+                  <option value="brand">Marke A–Z</option>
+                  <option value="asc">Preis aufsteigend</option>
+                  <option value="desc">Preis absteigend</option>
+                </select></div>
+                <details name="facet" id="basic-facet">
+                  <summary><span>Marke &amp; Preis</span><small></small></summary>
+                  <div><label for="brand-filter">Marke</label><select id="brand-filter"><option value="">Alle Marken</option></select></div>
+                  <div><label for="price-filter">Preis</label><select id="price-filter">
+                    <option value="">Alle Preise</option>
+                    <option value="budget">Unter 1 €</option>
+                    <option value="low">1 € bis unter 5 €</option>
+                    <option value="mid">5 € bis unter 10 €</option>
+                    <option value="high">Ab 10 €</option>
+                  </select></div>
+                </details>
+                <details name="facet" id="spec-facet" hidden>
+                  <summary><span>Produktdetails</span><small></small></summary>
+                  <div id="spec-filters"></div>
+                </details>
+                <details name="facet" id="catalog-color-filter" hidden>
+                  <summary><span>Farben</span><small></small></summary>
+                  <div class="color-tools" id="color-tools">
+                    <label for="color-picker">Wunschfarbe</label>
+                    <input type="color" id="color-picker" value="#ce493a">
+                    <button type="button" class="line-button" id="match-color">Ähnlichste Farbe finden</button>
+                    <span id="match-result" role="status"></span>
+                  </div>
+                  <div id="catalog-colors" class="catalog-colors"></div>
+                  <button id="reset-colors" class="line-button" type="button" disabled>Farbauswahl zurücksetzen</button>
+                </details>
+              </div>
               <button type="button" id="apply-filters" class="primary" data-close></button>
-            </dialog>
-            <div id="spec-filters"></div>
-            <div id="catalog-color-filter" class="catalog-color-filter" role="group" aria-labelledby="catalog-color-label" hidden>
-              <div class="catalog-color-header">
-                <span id="catalog-color-label">Farben</span>
-                <button id="reset-colors" class="line-button" type="button" disabled>Farbauswahl zurücksetzen</button>
-              </div>
-              <div class="color-tools" id="color-tools">
-                <label for="color-picker">Wunschfarbe</label>
-                <input type="color" id="color-picker" value="#ce493a">
-                <button type="button" class="line-button" id="match-color">Ähnlichste Farbe finden</button>
-                <span id="match-result" role="status"></span>
-              </div>
-              <div id="catalog-colors" class="catalog-colors"></div>
-            </div>
-            <div class="catalog-search-summary">
-              <button id="favorites-only" class="catalog-color-option" type="button" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21 3.5 12.5C-3 5.5 6-1 12 5.5 18-1 27 5.5 20.5 12.5Z"/></svg><span>Favoriten</span> <span id="favorite-count">0</span></button>
-              <p id="catalog-count" role="status"></p>
               <button id="reset-catalog" class="line-button" type="button">Filter zurücksetzen</button>
-            </div>
+            </dialog>
             <div id="active-filters" role="group" aria-label="Aktive Filter"></div>
           </form>
+          <dialog class="sheet" id="history-sheet" aria-labelledby="recent-title">
+            <header class="dialog-header"><h2 id="recent-title">Zuletzt angesehen</h2><button class="icon-button" data-close aria-label="Schließen">×</button></header>
+            <div class="sheet-body" id="recent-products"></div>
+            <button type="button" class="line-button" id="clear-recent">Verlauf löschen</button>
+          </dialog>
+          <dialog class="sheet" id="actions-sheet" aria-labelledby="actions-title">
+            <header class="dialog-header"><h2 id="actions-title"></h2><button class="icon-button" data-close aria-label="Schließen">×</button></header>
+            <div id="card-options"></div>
+          </dialog>
           <section id="palette" aria-labelledby="palette-heading" hidden>
             <div class="palette-heading">
               <h3 id="palette-heading" tabindex="-1">Meine Palette</h3>

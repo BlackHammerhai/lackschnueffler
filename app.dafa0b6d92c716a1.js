@@ -1,4 +1,8 @@
 const translations = {
+  "Suchen": ["Search", "Rechercher"],
+  "Filter & Sortierung": ["Filter & sort", "Filtres et tri"],
+  "Marke & Preis": ["Brand & price", "Marque et prix"],
+  "Mehr zu {name}": ["More options for {name}", "Options pour {name}"],
   "Dosenset": ["Can builder", "Lot de bombes"],
   "Strichlabor": ["Stroke lab", "Atelier de traits"],
   "Im Strichlabor testen →": ["Try in the stroke lab →", "Tester dans l’atelier →"],
@@ -806,12 +810,10 @@ const phone = matchMedia("(max-width: 760px), (max-height: 480px) and (max-width
 // Keep the original controls and state when rotating or resizing.
 const mobileSlots = [
   ["navigation", "menu-body"], ["shop-language", "menu-body"], ["theme-toggle", "menu-body"], ["lock", "menu-body"],
-  ["brand-filter", "filter-body", true], ["price-filter", "filter-body", true],
-  ["catalog-sort", "phone-sort", true], ["spec-filters", "filter-body"], ["catalog-color-filter", "filter-body"],
-  ["reset-catalog", "filter-body"], ["palette", "palette-sheet"], ["canvas-editor", "studio"],
+  ["palette", "palette-sheet"], ["canvas-editor", "studio"],
   ["show-palette", "account-tools"],
-].map(([id, target, wrapper]) => {
-  const node = wrapper ? el(id).parentElement : el(id);
+].map(([id, target]) => {
+  const node = el(id);
   const marker = document.createComment(id);
   node.before(marker);
   return { node, marker, target };
@@ -859,6 +861,8 @@ function showShop(contents) {
     filter.textContent = t(name);
     filter.addEventListener("click", () => {
       if (name !== activeCategory) renderProducts(name, true);
+      const strip = el("filters");
+      strip.scrollLeft = filter.offsetLeft - strip.offsetLeft - (strip.clientWidth - filter.offsetWidth) / 2;
     });
     el("filters").append(filter);
   }
@@ -1422,7 +1426,6 @@ function compactProduct(product, tag) {
 
 function renderRecent() {
   el("recent").hidden = !recentProducts.length;
-  el("recent-count").textContent = recentProducts.length ? "(" + recentProducts.length + ")" : "";
   el("recent-products").replaceChildren(...recentProducts.map(product => {
     const link = compactProduct(product, "a");
     link.href = productHref(product);
@@ -1548,21 +1551,16 @@ function renderFilterChips() {
     });
     chips.append(button);
   }
-  if (activeCategory !== "Alle") add(t(activeCategory), () => {
-    activeCategory = "Alle";
-    renderSpecFilters();
-  });
   for (const select of selectedSpecs()) {
     add(t(select.name) + " · " + select.selectedOptions[0].textContent, () => { select.value = ""; });
   }
-  const query = el("product-query");
-  if (query.value.trim()) add("“" + query.value.trim() + "”", () => { query.value = ""; });
   for (const id of ["brand-filter", "price-filter"]) {
     const select = el(id);
     if (select.value) add(select.selectedOptions[0].textContent, () => { select.value = ""; });
   }
   for (const color of activeColors) add(catalog.colors[color][language], () => activeColors.delete(color));
-  if (favoritesOnly) add(t("Favoriten"), () => { favoritesOnly = false; });
+  const sort = el("catalog-sort");
+  if (sort.value) add(sort.selectedOptions[0].textContent, () => { sort.value = ""; });
 }
 
 function filteredProducts(ignoreColors = false) {
@@ -1608,7 +1606,7 @@ function renderProducts(category = activeCategory, fade = false) {
     const products = sort ? matches : matches.filter(product => product.category === name);
     if (!products.length) continue;
     const group = el("product-group-template").content.cloneNode(true);
-    if (sort) group.querySelector("h3").hidden = true;
+    if (sort || category !== "Alle") group.querySelector("h3").remove();
     else group.querySelector("h3").textContent = t(name);
     products.sort((a, b) => {
       let order = 0;
@@ -1631,7 +1629,13 @@ function renderProducts(category = activeCategory, fade = false) {
   }
   el("catalog-count").textContent = articleCount(matches.length);
   el("apply-filters").textContent = t("Anzeigen · {count}", { count: articleCount(matches.length) });
-  const count = activeColors.size + selectedSpecs().length + Number(!!el("brand-filter").value) + Number(!!el("price-filter").value);
+  const count = el("active-filters").childElementCount;
+  el("spec-facet").hidden = !el("spec-filters").childElementCount;
+  for (const section of el("filter-body").querySelectorAll("details")) {
+    const n = section.id === "catalog-color-filter" ? activeColors.size
+      : [...section.querySelectorAll("select")].filter(select => select.value).length;
+    section.querySelector("small").textContent = n ? String(n) : "";
+  }
   el("filter-count").textContent = count ? "(" + count + ")" : "";
   el("catalog-empty").hidden = matches.length > 0;
   el("catalog-empty").textContent = favoritesOnly && !favorites.size
@@ -1679,23 +1683,21 @@ function renderProductCard(product, related = false) {
     }
   });
   const article = card.querySelector("article");
-  article.append(comparisonToggle(product));
-  if (product.options) return card;
   const actions = document.createElement("div");
   actions.className = "product-actions";
-  const colors = productColors(product);
-  if (colors.length) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "palette-toggle";
-    button.dataset.product = product.id;
-    const strip = colorStrip(colors);
-    button.setAttribute("aria-label", t("Palette: {name} ({colors})", { name: productText(product, "name"), colors: strip.title }));
-    button.append(strip, document.createElement("span"));
-    updatePaletteButton(button, palette.has(product.id));
-    button.addEventListener("click", () => togglePalette(product));
-    actions.append(button);
-  }
+  actions.append(card.querySelector(".price"));
+  card.querySelector(".card-bottom").remove();
+  article.append(actions);
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "icon-button more-actions";
+  more.title = t("Mehr zu {name}", { name: productText(product, "name") });
+  more.setAttribute("aria-label", more.title);
+  more.setAttribute("aria-haspopup", "dialog");
+  more.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="3.5"/></svg>';
+  more.addEventListener("click", () => openCardOptions(product));
+  actions.append(more);
+  if (product.options) return card;
   const quickAdd = el("quick-add-template").content.firstElementChild.cloneNode(true);
   quickAdd.title = t("{name} in den Warenkorb", { name: productText(product, "name") });
   quickAdd.setAttribute("aria-label", quickAdd.title);
@@ -1709,8 +1711,27 @@ function renderProductCard(product, related = false) {
     showCartNotice(item, added, quickAdd);
   });
   actions.append(quickAdd);
-  article.append(actions);
   return card;
+}
+
+function openCardOptions(product) {
+  el("actions-title").textContent = productText(product, "name");
+  const actions = el("card-options");
+  actions.replaceChildren(comparisonToggle(product));
+  const colors = productColors(product);
+  if (colors.length) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "palette-toggle";
+    button.dataset.product = product.id;
+    const strip = colorStrip(colors);
+    button.setAttribute("aria-label", t("Palette: {name} ({colors})", { name: productText(product, "name"), colors: strip.title }));
+    button.append(strip, document.createElement("span"));
+    updatePaletteButton(button, palette.has(product.id));
+    button.addEventListener("click", () => togglePalette(product));
+    actions.append(button);
+  }
+  openSheet("actions-sheet");
 }
 
 function renderPhotoCredits() {
@@ -2288,7 +2309,7 @@ function lockShop() {
   closeSuggestions();
   recentProducts = [];
   renderRecent();
-  el("recent").open = false;
+  el("filters").scrollLeft = 0;
   renderSpecFilters();
   closeSheets();
   el("mini-cart").close();
@@ -2413,7 +2434,15 @@ if (window.top === window.self) {
     el("sortiment").scrollIntoView();
   });
   el("open-menu").addEventListener("click", () => openSheet("shop-menu"));
-  el("open-filters").addEventListener("click", () => openSheet("filter-sheet"));
+  el("open-filters").addEventListener("click", () => {
+    el("filter-body").scrollTop = 0;
+    openSheet("filter-sheet");
+  });
+  for (const section of el("filter-body").querySelectorAll("details")) {
+    section.addEventListener("toggle", () => {
+      if (section.open) section.scrollIntoView({ block: "nearest" });
+    });
+  }
   el("phone-search").addEventListener("click", () => {
     const focusSearch = () => {
       el("sortiment").scrollIntoView();
@@ -2484,10 +2513,17 @@ if (window.top === window.self) {
     });
   }
   el("dismiss-notice").addEventListener("click", hideCartNotice);
+  el("actions-sheet").addEventListener("close", () => {
+    if (!el("actions-sheet").open) {
+      el("card-options").replaceChildren();
+      el("actions-title").textContent = "";
+    }
+  });
+  el("recent").addEventListener("click", () => openSheet("history-sheet"));
   el("clear-recent").addEventListener("click", () => {
     recentProducts = [];
     renderRecent();
-    el("recent").open = false;
+    el("history-sheet").close();
     el("catalog-title").focus();
   });
   el("brand-filter").addEventListener("change", () => renderProducts(activeCategory, true));
@@ -2520,13 +2556,11 @@ if (window.top === window.self) {
     renderProducts(activeCategory, true);
   });
   el("reset-catalog").addEventListener("click", () => {
-    const sort = el("catalog-sort").value;
     el("catalog-search").reset();
-    el("catalog-sort").value = sort;
     favoritesOnly = false;
     activeColors.clear();
     renderProducts("Alle", true);
-    if (!phone.matches) el("product-query").focus();
+    el("filters").scrollLeft = 0;
   });
   el("nav-catalog").addEventListener("click", (event) => {
     event.preventDefault();
@@ -2569,6 +2603,7 @@ if (window.top === window.self) {
     el("catalog-search").reset();
     activeColors.clear();
     favoritesOnly = false;
+    el("filters").scrollLeft = 0;
     el("brand-filter").value = "Lackschnüffler";
     renderProducts("Alle", true);
     goTo("#sortiment");
