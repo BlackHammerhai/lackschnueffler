@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-qUSFTy+gy2V4/WBmriDfICuukLU9we7/eE2gAn8bS7VBc/065tjsIj9G85eEUYiK'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-efkyoK8O5zoWJgCAKSCCb3QpPLSIYmvs3WD6CBiFfWU3G9gr/J34kNwOO0E7q8Ve'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.4f9c3128b07fca9a.css" integrity="sha384-T5wxKLB/ypqr4E+6/SfvEmX2xreLHn1Lo/Au6NkTdwCfD41GfqOHukN/owuERLlY">
-  <script type="module" src="./app.a944854f2fa0cb65.js" integrity="sha384-qUSFTy+gy2V4/WBmriDfICuukLU9we7/eE2gAn8bS7VBc/065tjsIj9G85eEUYiK"></script>
+  <link rel="stylesheet" href="./style.100f5a8bd1cb6a5b.css" integrity="sha384-EA9ai9HLalvQYtdgxHnV+9j43JKL/wzJkR+BhDIjZC71TaBhNVhdxXq3zuh9tFrw">
+  <script type="module" src="./app.79f932a0af0ee73a.js" integrity="sha384-efkyoK8O5zoWJgCAKSCCb3QpPLSIYmvs3WD6CBiFfWU3G9gr/J34kNwOO0E7q8Ve"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -103,7 +103,7 @@
           </header>
           <div id="filters" class="filters" role="group" aria-label="Sortiment filtern"></div>
           <form id="catalog-search" class="catalog-search" role="search" aria-label="Produktsuche">
-            <div class="query-field"><label class="visually-hidden" for="product-query">Produktsuche</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="product-query" type="search" placeholder="Suchen" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+            <div class="query-field"><label class="visually-hidden" for="product-query">Produktsuche</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="product-query" type="search" enterkeyhint="search" placeholder="Suchen" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
               <div id="suggestions" role="listbox" aria-label="Suchvorschläge" hidden></div>
             </div>
             <button id="open-filters" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Filter</span><span id="filter-count"></span></button>
@@ -181,7 +181,7 @@
               <span class="catalog-color-name visually-hidden"></span>
             </button>
           </template>
-          <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>
+          <div id="catalog-empty" class="empty-state" hidden></div>
           <div class="palette-shortcut"><button type="button" id="show-palette" aria-controls="palette" hidden><svg class="phone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="6"/><circle cx="16" cy="12" r="6"/></svg><span>Meine Palette</span> <span id="palette-count"></span></button></div>
           <div id="products" class="product-groups"></div>
           <div id="compare-bar" hidden>

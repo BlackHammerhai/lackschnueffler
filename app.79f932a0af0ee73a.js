@@ -65,6 +65,7 @@ const translations = {
   "Palette in den Warenkorb": ["Add palette to cart", "Ajouter la palette au panier"],
   "Passende Produkte": ["Related products", "Produits associés"],
   "Sortierung": ["Sort by", "Trier par"],
+  "Relevanz": ["Relevance", "Pertinence"],
   "Nach Kategorie": ["Category", "Catégorie"],
   "Name A–Z": ["Name A–Z", "Nom A–Z"],
   "Marke A–Z": ["Brand A–Z", "Marque A–Z"],
@@ -112,7 +113,11 @@ const translations = {
   "Farben": ["Colours", "Couleurs"],
   "Farbauswahl zurücksetzen": ["Clear colours", "Effacer les couleurs"],
   "Filter zurücksetzen": ["Reset filters", "Réinitialiser les filtres"],
-  "Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.": ["No products match. Change the search or reset the filters.", "Aucun produit trouvé. Modifiez la recherche ou réinitialisez les filtres."],
+  "Keine passenden Produkte.": ["No matching products.", "Aucun produit trouvé."],
+  "Meintest du „{query}“?": ["Did you mean “{query}”?", "Vouliez-vous dire « {query} » ?"],
+  "Ohne Filter anzeigen · {count}": ["Show without filters · {count}", "Afficher sans filtres · {count}"],
+  "Suche löschen": ["Clear search", "Effacer la recherche"],
+  "Alle Produkte anzeigen": ["Show all products", "Voir tous les produits"],
   "Produktbilder": ["Product images", "Images du produit"],
   "Vorheriges Produktbild": ["Previous product image", "Image précédente"],
   "Nächstes Produktbild": ["Next product image", "Image suivante"],
@@ -1434,20 +1439,62 @@ function bindWorkshop() {
 
 function normalizeSearch(value) {
   return value.toLowerCase().replaceAll("ß", "ss").normalize("NFD")
+    .replace(/(\d)(ml|mm|cm|kg|l|g)\b/g, "$1 $2")
     .replace(/\p{Mark}+/gu, "").replace(/[^\p{Letter}\p{Number}]+/gu, " ").trim();
 }
 
+const categoryAliases = {
+  Spraydosen: "Sprühdosen Sprühfarbe Spray cans Bombes de peinture",
+  Sprühköpfe: "Düsen Nozzles",
+};
+
 function matchesSearch(product, words) {
   if (!words.length) return true;
-  if (!searchIndex.has(product)) searchIndex.set(product, normalizeSearch([
-    ...(product.colors ?? []).flatMap(id => Object.values(catalog.colors?.[id] ?? {})),
-    ...setProducts(product).map(item => item.name),
-    product.id, product.brand, product.name, product.description, product.category, ...(translations[product.category] ?? []),
-    ...Object.values(product.translations ?? {}).flatMap(({ name, description }) => [name, description]),
-    ...Object.values(product.specs ?? {}).flatMap(values => Object.values(values)),
-  ].join(" ")));
+  if (!searchIndex.has(product)) {
+    const text = [
+      ...(product.colors ?? []).flatMap(id => Object.values(catalog.colors?.[id] ?? {})),
+      ...setProducts(product).map(item => item.name),
+      product.id, product.brand, product.name, product.description, product.category,
+      categoryAliases[product.category], ...(translations[product.category] ?? []),
+      ...Object.values(product.translations ?? {}).flatMap(({ name, description }) => [name, description]),
+      ...Object.values(product.specs ?? {}).flatMap(values => Object.values(values)),
+    ].join(" ");
+    const umlauts = text.toLowerCase().match(/\p{Letter}*[äöü]\p{Letter}*/gu) ?? [];
+    const alternatives = umlauts.join(" ").replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue");
+    searchIndex.set(product, normalizeSearch(text + " " + alternatives));
+  }
   const searchText = searchIndex.get(product);
   return words.every(word => searchText.includes(word));
+}
+
+// Allow one insertion, deletion, substitution or adjacent transposition.
+function oneEditApart(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  if (a.length > b.length) return a.slice(i + 1) === b.slice(i);
+  if (b.length > a.length) return a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+function suggestCorrection(words, products) {
+  for (const product of products) {
+    const missing = words.filter(word => !matchesSearch(product, [word]));
+    if (missing.length !== 1 || !/^\p{Letter}{4,}$/u.test(missing[0])) continue;
+    const terms = [productText(product, "name"), product.brand, t(product.category)]
+      .join(" ").match(/\p{Letter}{3,}/gu) ?? [];
+    const replacement = terms.find(term => oneEditApart(missing[0], normalizeSearch(term)));
+    if (replacement) return words.map(word => word === missing[0] ? replacement : word).join(" ");
+  }
+}
+
+function searchRank(product, query) {
+  const name = normalizeSearch(productText(product, "name"));
+  if (name === query) return 0;
+  if (name.startsWith(query)) return 1;
+  if (name.includes(query)) return 2;
+  return query.split(" ").every(word => name.includes(word)) ? 3 : 4;
 }
 
 function compactProduct(product, tag) {
@@ -1485,11 +1532,7 @@ function suggestProducts(matches) {
   const query = normalizeSearch(field.value);
   if (!query || !matches.length || document.activeElement !== field) return;
   const list = el("suggestions");
-  const rank = product => {
-    const name = normalizeSearch(productText(product, "name"));
-    return name === query ? 0 : name.startsWith(query) ? 1 : name.includes(query) ? 2 : 3;
-  };
-  const ranked = matches.map(product => ({ product, score: rank(product) }));
+  const ranked = matches.map(product => ({ product, score: searchRank(product, query) }));
   ranked.sort((a, b) => a.score - b.score);
   ranked.slice(0, 5).forEach(({ product }, index) => {
     const row = compactProduct(product, "div");
@@ -1513,6 +1556,12 @@ function navigateSuggestions(event) {
   const field = event.currentTarget;
   const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
   if (arrow && list.hidden) suggestProducts(filteredProducts());
+  if (event.key === "Enter" && !field.hasAttribute("aria-activedescendant")) {
+    event.preventDefault();
+    field.blur();
+    el("sortiment").scrollIntoView();
+    return;
+  }
   if (list.hidden) return;
   const selected = list.querySelector('[aria-selected="true"]');
   if (arrow) {
@@ -1602,8 +1651,7 @@ function renderFilterChips() {
   if (sort.value) add(sort.selectedOptions[0].textContent, () => { sort.value = ""; });
 }
 
-function productsBeforeColorFilter() {
-  const query = normalizeSearch(el("product-query").value);
+function productsBeforeColorFilter(query = normalizeSearch(el("product-query").value)) {
   const words = query ? query.split(" ") : [];
   const specs = selectedSpecs();
   const brand = el("brand-filter").value;
@@ -1624,6 +1672,56 @@ function filteredProducts(products = productsBeforeColorFilter()) {
   return products.filter(product => product.colors?.some(id => activeColors.has(id)));
 }
 
+function resetCatalog(query = "", sort = "") {
+  el("catalog-search").reset();
+  el("product-query").value = query;
+  el("catalog-sort").value = sort;
+  toggleMatcher(false);
+  favoritesOnly = false;
+  activeColors.clear();
+  renderProducts("Alle", true);
+  el("filters").scrollLeft = 0;
+}
+
+function renderEmptyResults(empty, query) {
+  const panel = el("catalog-empty");
+  panel.replaceChildren();
+  panel.hidden = !empty;
+  if (!empty) return;
+
+  const message = document.createElement("p");
+  message.textContent = favoritesOnly && !favorites.size
+    ? t("Noch keine Favoriten. Wähle das Herz an einem Produkt.")
+    : t("Keine passenden Produkte.");
+  const action = document.createElement("button");
+  action.type = "button";
+  action.className = "line-button";
+  panel.append(message, action);
+
+  const words = query ? query.split(" ") : [];
+  const globalMatches = query ? catalog.products.filter(product => matchesSearch(product, words)) : [];
+  const scoped = filteredProducts(productsBeforeColorFilter(""));
+  const correction = query && !globalMatches.length && suggestCorrection(words, scoped);
+  if (correction) {
+    action.textContent = t("Meintest du „{query}“?", { query: correction });
+  } else if (globalMatches.length) {
+    action.textContent = t("Ohne Filter anzeigen · {count}", { count: articleCount(globalMatches.length) });
+  } else {
+    action.textContent = query && scoped.length ? t("Suche löschen") : t("Alle Produkte anzeigen");
+  }
+  action.addEventListener("click", () => {
+    const field = el("product-query");
+    if (globalMatches.length || !query || !scoped.length) {
+      resetCatalog(globalMatches.length ? field.value : "", el("catalog-sort").value);
+    } else {
+      field.value = correction || "";
+      renderProducts(activeCategory, true);
+    }
+    el("catalog-title").focus({ preventScroll: true });
+    el("sortiment").scrollIntoView();
+  });
+}
+
 function renderProducts(category = activeCategory, fade = false) {
   if (activeCategory !== category) {
     activeCategory = category;
@@ -1636,25 +1734,27 @@ function renderProducts(category = activeCategory, fade = false) {
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
   }
-  const candidates = productsBeforeColorFilter();
+  const query = normalizeSearch(el("product-query").value);
+  const candidates = productsBeforeColorFilter(query);
   updateColorOptions(new Set(candidates.flatMap(product => product.colors ?? [])));
   el("favorites-only").setAttribute("aria-pressed", String(favoritesOnly));
   el("favorite-count").textContent = favorites.size;
   renderFilterChips();
   el("match-result").textContent = "";
   const matches = filteredProducts(candidates);
-  suggestProducts(matches);
   const sort = el("catalog-sort").value;
-  const categories = sort ? [null] : category === "Alle" ? catalogCategories() : [category];
+  el("catalog-sort").options[0].textContent = query ? t("Relevanz") : t("Nach Kategorie");
+  const categories = (sort || query) ? [null] : category === "Alle" ? catalogCategories() : [category];
   const groups = [];
   for (const name of categories) {
-    const products = sort ? matches : matches.filter(product => product.category === name);
+    const products = name === null ? matches : matches.filter(product => product.category === name);
     if (!products.length) continue;
     const group = el("product-group-template").content.cloneNode(true);
-    if (sort || category !== "Alle") group.querySelector("h3").remove();
+    if (name === null || category !== "Alle") group.querySelector("h3").remove();
     else group.querySelector("h3").textContent = t(name);
     products.sort((a, b) => {
       let order = 0;
+      if (query && !sort) order = searchRank(a, query) - searchRank(b, query);
       if (sort === "brand") order = productNameOrder.compare(a.brand ?? "", b.brand ?? "");
       if (sort === "asc" || sort === "desc") order = (startingPrice(a) - startingPrice(b)) * (sort === "asc" ? 1 : -1);
       return order || productNameOrder.compare(productText(a, "name"), productText(b, "name"));
@@ -1662,6 +1762,7 @@ function renderProducts(category = activeCategory, fade = false) {
     group.querySelector(".products").append(...products.map(product => renderProductCard(product)));
     groups.push(group);
   }
+  suggestProducts(matches);
   const results = el("products");
   catalogFade?.cancel();
   catalogFade = undefined;
@@ -1682,10 +1783,7 @@ function renderProducts(category = activeCategory, fade = false) {
     section.querySelector("small").textContent = n ? String(n) : "";
   }
   el("filter-count").textContent = count ? "(" + count + ")" : "";
-  el("catalog-empty").hidden = matches.length > 0;
-  el("catalog-empty").textContent = favoritesOnly && !favorites.size
-    ? t("Noch keine Favoriten. Wähle das Herz an einem Produkt.")
-    : t("Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.");
+  renderEmptyResults(!matches.length, query);
 }
 
 function catalogCategories() {
@@ -2463,6 +2561,8 @@ function lockShop() {
   el("catalog-colors").replaceChildren();
   el("brand-filter").replaceChildren(el("brand-filter").options[0]);
   el("catalog-count").textContent = "";
+  el("catalog-sort").options[0].textContent = t("Nach Kategorie");
+  el("catalog-empty").replaceChildren();
   el("catalog-empty").hidden = true;
   hideCartNotice();
   cart.clear();
@@ -2683,14 +2783,7 @@ if (window.top === window.self) {
     renderProducts(activeCategory, true);
     focusColorOptions();
   });
-  el("reset-catalog").addEventListener("click", () => {
-    el("catalog-search").reset();
-    toggleMatcher(false);
-    favoritesOnly = false;
-    activeColors.clear();
-    renderProducts("Alle", true);
-    el("filters").scrollLeft = 0;
-  });
+  el("reset-catalog").addEventListener("click", () => resetCatalog());
   el("nav-catalog").addEventListener("click", (event) => {
     event.preventDefault();
     catalogPosition = undefined;

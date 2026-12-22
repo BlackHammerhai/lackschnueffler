@@ -793,3 +793,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 .cart-undo .line-button { width: auto; flex: none; min-height: 44px; color: var(--accent); }
 #mini-cart .cart-undo button { width: auto; }
 #cart-view .cart-undo { margin-bottom: 1rem; }
+
+#catalog-empty { text-align: center; padding: 1.25rem 1rem .75rem; }
+#catalog-empty p { margin: 0; color: var(--muted); }
+#catalog-empty button { min-height: 44px; max-width: 100%; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .22em; }
