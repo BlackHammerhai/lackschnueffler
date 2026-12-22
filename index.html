@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-Ws1dY3B75NUj8Z4N2y4zQLjLD4jFig3P4zhmhAVfckQ/BCstjxnZHUYIh+K+HYCG'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-qUSFTy+gy2V4/WBmriDfICuukLU9we7/eE2gAn8bS7VBc/065tjsIj9G85eEUYiK'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.e97c30029406327a.css" integrity="sha384-6XwwApQGMnp5cAbs0KTx7+8WWVwYVizUbc1Oci3HkbPc05Y1JiuKlN5IIPYsHd/k">
-  <script type="module" src="./app.5acd5d63707be4d5.js" integrity="sha384-Ws1dY3B75NUj8Z4N2y4zQLjLD4jFig3P4zhmhAVfckQ/BCstjxnZHUYIh+K+HYCG"></script>
+  <link rel="stylesheet" href="./style.4f9c3128b07fca9a.css" integrity="sha384-T5wxKLB/ypqr4E+6/SfvEmX2xreLHn1Lo/Au6NkTdwCfD41GfqOHukN/owuERLlY">
+  <script type="module" src="./app.a944854f2fa0cb65.js" integrity="sha384-qUSFTy+gy2V4/WBmriDfICuukLU9we7/eE2gAn8bS7VBc/065tjsIj9G85eEUYiK"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -134,14 +134,17 @@
                 </details>
                 <details name="facet" id="catalog-color-filter" hidden>
                   <summary><span>Farben</span><small></small></summary>
-                  <div class="color-tools" id="color-tools">
-                    <label for="color-picker">Wunschfarbe</label>
-                    <input type="color" id="color-picker" value="#ce493a">
-                    <button type="button" class="line-button" id="match-color">Ähnlichste Farbe finden</button>
+                  <div class="catalog-colors" id="catalog-colors"></div>
+                  <div class="color-selection" id="color-selection" hidden>
+                    <span id="selected-colors" role="status"></span>
+                    <button id="reset-colors" class="line-button" type="button" aria-label="Farbauswahl zurücksetzen">Zurücksetzen</button>
+                  </div>
+                  <button type="button" class="line-button" id="toggle-matcher" aria-expanded="false" aria-controls="color-tools">Eigene Farbe suchen</button>
+                  <div class="color-tools" id="color-tools" hidden>
+                    <input type="color" id="color-picker" aria-label="Wunschfarbe" value="#ce493a">
+                    <button type="button" class="line-button" id="match-color">Ähnlichste Farbe hinzufügen</button>
                     <span id="match-result" role="status"></span>
                   </div>
-                  <div id="catalog-colors" class="catalog-colors"></div>
-                  <button id="reset-colors" class="line-button" type="button" disabled>Farbauswahl zurücksetzen</button>
                 </details>
               </div>
               <button type="button" id="apply-filters" class="primary" data-close></button>
@@ -175,7 +178,7 @@
           <template id="catalog-color-template">
             <button type="button" class="catalog-color-option" aria-pressed="false">
               <span class="catalog-color-swatch" aria-hidden="true"></span>
-              <span class="catalog-color-name"></span>
+              <span class="catalog-color-name visually-hidden"></span>
             </button>
           </template>
           <p id="catalog-empty" class="empty-state" hidden>Keine passenden Produkte. Ändere die Suche oder setze die Filter zurück.</p>

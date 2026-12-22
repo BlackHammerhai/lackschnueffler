@@ -121,15 +121,6 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .filter::after { content: ""; position: absolute; inset: auto .73rem 0; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform var(--motion-ui) var(--ease); }
 .filter:hover, .filter[aria-pressed="true"] { color: var(--ink); }
 .filter[aria-pressed="true"]::after { transform: scaleX(1); }
-.catalog-colors { display: flex; flex-wrap: wrap; gap: .58rem; }
-.catalog-color-option { display: inline-flex; align-items: center; gap: .48rem; min-height: 2.75rem; max-width: 100%; padding: .35rem .65rem; background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); font-size: .86rem; font-weight: 650; text-align: start; -webkit-tap-highlight-color: transparent; }
-.catalog-color-option:focus-visible { outline-offset: 2px; }
-.catalog-color-option:hover, .catalog-color-option[aria-pressed="true"] { border-color: var(--accent); background: var(--surface); }
-.catalog-color-option[aria-pressed="true"] { box-shadow: inset 0 -2px var(--accent); }
-.catalog-color-option::after { content: ""; flex: none; visibility: hidden; width: .38rem; height: .62rem; border: solid var(--accent); border-width: 0 2px 2px 0; transform: translateY(-.1rem) rotate(45deg); }
-.catalog-color-option[aria-pressed="true"]::after { visibility: visible; }
-.catalog-color-name { overflow-wrap: anywhere; }
-.catalog-color-swatch { flex: none; width: 1.15rem; height: 1.15rem; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--swatch); forced-color-adjust: none; }
 .product-groups { display: grid; gap: clamp(2.2rem, 5vw, 4rem); overflow-anchor: none; }
 .product-group > h3 { margin: 0 0 1rem; font-size: clamp(1.75rem, 3vw, 2.45rem); }
 .product-group + .product-group { padding-top: 1.25rem; border-top: 1px solid var(--line); }
@@ -358,11 +349,23 @@ dialog summary { cursor: pointer; font-weight: 650; }
 }
 
 .color-tools, .palette-heading, .palette-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; }
-.color-tools { margin-bottom: .75rem; font-size: .88rem; }
-.color-tools label { margin: 0; }
+.catalog-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .25rem; }
+.catalog-color-option { display: grid; place-items: center; min-height: 46px; padding: 0; border: 0; background: transparent; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.catalog-color-swatch { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--swatch); border: 1px solid var(--line-strong); forced-color-adjust: none; }
+.catalog-color-option:is(:focus-visible,[aria-pressed=true]) .catalog-color-swatch { outline: 2px solid var(--ink); outline-offset: 3px; }
+.catalog-color-option[aria-pressed=true] .catalog-color-swatch::after { content: ""; width: 8px; height: 15px; border: solid white; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000); }
+@media (hover: hover) { .catalog-color-option:hover .catalog-color-swatch { outline: 2px solid var(--accent); outline-offset: 2px; } }
+#catalog-color-filter .catalog-colors, #catalog-color-filter .color-selection { margin-bottom: .3rem; }
+.color-selection { display: flex; align-items: center; justify-content: space-between; gap: .65rem; font-size: .88rem; overflow-wrap: anywhere; }
+#reset-colors { flex: none; color: var(--muted); }
+#toggle-matcher { display: flex; align-items: center; gap: .7rem; font-size: .9rem; color: var(--accent); }
+#toggle-matcher::after { content: ""; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+#toggle-matcher[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+.color-tools { font-size: .88rem; }
+#match-result:empty { display: none; }
 #color-picker { width: 3.5rem; min-height: 2.75rem; padding: .18rem; cursor: pointer; }
-#match-color { min-height: 2.75rem; text-decoration: underline; text-underline-offset: .24em; }
-#match-result { color: var(--muted); }
+#match-color { flex: 1; text-align: left; min-height: 2.75rem; text-decoration: underline; text-underline-offset: .24em; }
+#match-result { flex-basis: 100%; color: var(--muted); }
 .product { display: flex; flex-direction: column; }
 .product-link { height: auto; flex: 1; }
 .palette-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem; min-height: 2.75rem; padding: .35rem 0; background: transparent; color: var(--ink); border: 0; border-top: 1px solid var(--line); font-size: .86rem; font-weight: 650; }
@@ -522,8 +525,6 @@ html:has(.sheet[open]) { overflow: hidden; }
 #palette-sheet #palette { overflow: auto; padding: .75rem .2rem; margin: 0; }
 #palette-sheet .palette-actions { position: sticky; bottom: 0; padding: .7rem 0; background: var(--bg); }
 #palette-sheet #buy-palette { width: 100%; }
-#filter-body .catalog-color-option { gap: .3rem; padding-inline: .5rem; }
-#filter-body .catalog-color-option::after { display: none; }
 .compact :is(.icon-button,.tool-button,.line-button,.bag-link,.theme-toggle,.stepper button,.gallery-thumb,.favorite,#canvas-swatches button) { min-width: 44px; min-height: 44px; }
 .compact .phone { display: flex; align-items: center; justify-content: center; }
 .compact .site-header { position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; gap: .25rem; min-height: 56px; padding: 0 var(--gutter); width: 100%; background: var(--bg); }
@@ -752,9 +753,6 @@ html:has(.sheet[open]) { overflow: hidden; }
 #filter-body > div, #filter-body details > div { margin-bottom: .95rem; }
 #filter-body select { min-height: 46px; }
 #filter-body #spec-filters { grid-template-columns: 1fr; }
-#filter-body .catalog-colors { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap: .25rem; }
-#filter-body .catalog-color-option { border-color: transparent; padding-inline: .35rem; gap: .6rem; font-weight: 500; }
-#filter-body .catalog-color-option[aria-pressed=true], #filter-body .catalog-color-option:hover { border-color: var(--accent); box-shadow: none; }
 #filter-sheet :is(.primary, .line-button), #card-options > *, #history-sheet button { min-height: 44px; }
 #filter-sheet .dialog-header, #filter-sheet > button { flex-shrink: 0; }
 #filter-sheet .dialog-header { align-items: center; }

@@ -49,8 +49,11 @@ const translations = {
   "Verlauf löschen": ["Clear history", "Effacer l’historique"],
   "Suchvorschläge": ["Search suggestions", "Suggestions de recherche"],
   "{name} in den Warenkorb": ["Add {name} to cart", "Ajouter {name} au panier"],
+  "Zurücksetzen": ["Reset", "Réinitialiser"],
   "Wunschfarbe": ["Pick a color", "Choisir une couleur"],
-  "Ähnlichste Farbe finden": ["Find closest color", "Trouver la couleur la plus proche"],
+  "Eigene Farbe suchen": ["Match a custom color", "Rechercher une couleur"],
+  "Ähnlichste Farbe hinzufügen": ["Add closest color", "Ajouter la couleur la plus proche"],
+  "{color} ist bereits ausgewählt.": ["{color} is already selected.", "{color} est déjà sélectionné."],
   "Nächste Farbgruppe: {color}": ["Closest color group: {color}", "Groupe le plus proche : {color}"],
   "Keine Farbgruppe für diese Auswahl.": ["No color group for this selection.", "Aucun groupe de couleurs pour cette sélection."],
   "Meine Palette": ["My palette", "Ma palette"],
@@ -993,15 +996,15 @@ function renderColorOptions() {
   for (const [id, color] of options) {
     const option = template.firstElementChild.cloneNode(true);
     option.dataset.color = id;
-    option.querySelector(".catalog-color-name").textContent = color[language];
+    option.title = option.querySelector(".catalog-color-name").textContent = color[language];
     option.querySelector(".catalog-color-swatch").style.setProperty("--swatch", color.swatch);
     option.addEventListener("click", () => {
       if (!activeColors.delete(id)) activeColors.add(id);
       renderProducts(activeCategory, true);
+      if (option.hidden) focusColorOptions();
     });
     el("catalog-colors").append(option);
   }
-  el("catalog-color-filter").hidden = !options.length;
 }
 
 // Resolve CSS swatches once, ignoring gradients and other non-solid color groups.
@@ -1015,12 +1018,40 @@ function readSwatches() {
     const [r, g, b, alpha] = context.getImageData(0, 0, 1, 1).data;
     if (alpha) swatches.set(id, [r, g, b]);
   }
-  el("color-tools").hidden = !swatches.size;
+}
+
+function focusColorOptions() {
+  (el("catalog-colors").querySelector("button:not([hidden])") ?? el("apply-filters")).focus();
+}
+
+function toggleMatcher(open) {
+  el("toggle-matcher").setAttribute("aria-expanded", String(open));
+  el("color-tools").hidden = !open;
+  el("match-result").textContent = "";
+  if (open) el("color-tools").scrollIntoView({ block: "nearest" });
+}
+
+function updateColorOptions(available) {
+  for (const button of el("catalog-colors").children) {
+    const id = button.dataset.color;
+    const selected = activeColors.has(id);
+    button.hidden = !selected && !available.has(id);
+    button.setAttribute("aria-pressed", String(selected));
+  }
+  const names = [...activeColors].map(id => catalog.colors[id][language]);
+  el("selected-colors").textContent = names.join(", ");
+  el("color-selection").hidden = !names.length;
+  const section = el("catalog-color-filter");
+  section.hidden = !available.size && !names.length;
+  if (section.hidden) section.open = false;
+  const canMatch = [...available].some(id => swatches.has(id));
+  el("toggle-matcher").hidden = !canMatch;
+  if (!canMatch) toggleMatcher(false);
 }
 
 function matchColor() {
   const target = el("color-picker").value.slice(1).match(/../g).map(pair => parseInt(pair, 16));
-  const available = new Set(filteredProducts(true).flatMap(product => product.colors ?? []));
+  const available = new Set(productsBeforeColorFilter().flatMap(product => product.colors ?? []));
   let closest, best = Infinity;
   for (const [id, rgb] of swatches) {
     if (!available.has(id)) continue;
@@ -1030,14 +1061,20 @@ function matchColor() {
       best = distance;
     }
   }
-  if (closest !== undefined) {
-    activeColors.clear();
-    activeColors.add(closest);
-    renderProducts(activeCategory, true);
+  const result = el("match-result");
+  if (closest === undefined) {
+    result.textContent = t("Keine Farbgruppe für diese Auswahl.");
+  } else {
+    const color = catalog.colors[closest][language];
+    if (activeColors.has(closest)) {
+      result.textContent = t("{color} ist bereits ausgewählt.", { color });
+    } else {
+      activeColors.add(closest);
+      renderProducts(activeCategory, true);
+      result.textContent = t("Nächste Farbgruppe: {color}", { color });
+    }
   }
-  el("match-result").textContent = closest === undefined
-    ? t("Keine Farbgruppe für diese Auswahl.")
-    : t("Nächste Farbgruppe: {color}", { color: catalog.colors[closest][language] });
+  result.scrollIntoView({ block: "nearest" });
 }
 
 function productColors(product) {
@@ -1565,7 +1602,7 @@ function renderFilterChips() {
   if (sort.value) add(sort.selectedOptions[0].textContent, () => { sort.value = ""; });
 }
 
-function filteredProducts(ignoreColors = false) {
+function productsBeforeColorFilter() {
   const query = normalizeSearch(el("product-query").value);
   const words = query ? query.split(" ") : [];
   const specs = selectedSpecs();
@@ -1578,28 +1615,34 @@ function filteredProducts(ignoreColors = false) {
       && specs.every(select => specValue(product, select.name) === select.value)
       && (!brand || product.brand === brand)
       && price >= minimum && price < maximum
-      && (ignoreColors || !activeColors.size || product.colors?.some(color => activeColors.has(color)))
       && matchesSearch(product, words);
   });
+}
+
+function filteredProducts(products = productsBeforeColorFilter()) {
+  if (!activeColors.size) return products;
+  return products.filter(product => product.colors?.some(id => activeColors.has(id)));
 }
 
 function renderProducts(category = activeCategory, fade = false) {
   if (activeCategory !== category) {
     activeCategory = category;
     renderSpecFilters();
+    const categoryColors = new Set(catalog.products
+      .filter(product => category === "Alle" || product.category === category)
+      .flatMap(product => product.colors ?? []));
+    for (const id of activeColors) if (!categoryColors.has(id)) activeColors.delete(id);
   }
   for (const button of el("filters").children) {
     button.setAttribute("aria-pressed", String(button.dataset.category === category));
   }
-  for (const button of el("catalog-colors").children) {
-    button.setAttribute("aria-pressed", String(activeColors.has(button.dataset.color)));
-  }
-  el("reset-colors").disabled = !activeColors.size;
+  const candidates = productsBeforeColorFilter();
+  updateColorOptions(new Set(candidates.flatMap(product => product.colors ?? [])));
   el("favorites-only").setAttribute("aria-pressed", String(favoritesOnly));
   el("favorite-count").textContent = favorites.size;
   renderFilterChips();
   el("match-result").textContent = "";
-  const matches = filteredProducts();
+  const matches = filteredProducts(candidates);
   suggestProducts(matches);
   const sort = el("catalog-sort").value;
   const categories = sort ? [null] : category === "Alle" ? catalogCategories() : [category];
@@ -2409,7 +2452,8 @@ function lockShop() {
   el("palette-total").textContent = "";
   el("palette-error").textContent = "";
   el("related-products").replaceChildren();
-  el("match-result").textContent = "";
+  toggleMatcher(false);
+  el("selected-colors").textContent = "";
   favoritesOnly = false;
   el("favorite-count").textContent = "0";
   el("active-filters").replaceChildren();
@@ -2461,7 +2505,7 @@ function setLanguage(value) {
   hideCartNotice();
   for (const filter of el("filters").children) filter.textContent = t(filter.dataset.category);
   for (const option of el("catalog-colors").children) {
-    option.querySelector(".catalog-color-name").textContent = catalog.colors[option.dataset.color][language];
+    option.title = option.querySelector(".catalog-color-name").textContent = catalog.colors[option.dataset.color][language];
   }
   syncComparison();
   initWorkshop();
@@ -2617,6 +2661,8 @@ if (window.top === window.self) {
     favoritesOnly = !favoritesOnly;
     renderProducts(activeCategory, true);
   });
+  el("toggle-matcher").addEventListener("click", () => toggleMatcher(el("color-tools").hidden));
+  el("filter-sheet").addEventListener("close", () => toggleMatcher(false));
   el("match-color").addEventListener("click", matchColor);
   el("color-picker").addEventListener("input", () => { el("match-result").textContent = ""; });
   document.addEventListener("scroll", updatePaletteShortcut, { passive: true });
@@ -2634,11 +2680,12 @@ if (window.top === window.self) {
   });
   el("reset-colors").addEventListener("click", () => {
     activeColors.clear();
-    el("catalog-colors").firstElementChild.focus();
     renderProducts(activeCategory, true);
+    focusColorOptions();
   });
   el("reset-catalog").addEventListener("click", () => {
     el("catalog-search").reset();
+    toggleMatcher(false);
     favoritesOnly = false;
     activeColors.clear();
     renderProducts("Alle", true);
