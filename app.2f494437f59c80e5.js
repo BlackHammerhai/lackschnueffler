@@ -1,4 +1,17 @@
 const translations = {
+  "Dosenset": ["Can builder", "Lot de bombes"],
+  "Strichlabor": ["Stroke lab", "Atelier de traits"],
+  "Im Strichlabor testen →": ["Try in the stroke lab →", "Tester dans l’atelier →"],
+  "Dosen im Set": ["Cans per set", "Bombes par lot"],
+  "Leeren": ["Clear", "Vider"],
+  "Dosen aus Palette übernehmen": ["Import cans from palette", "Importer les bombes de la palette"],
+  "Sprühkopf (optional)": ["Optional cap", "Buse en option"],
+  "Ohne Sprühkopf": ["No cap", "Sans buse"],
+  "Einzelpreise ohne Rabatt. Die Artikel werden einzeln in den Warenkorb gelegt.": ["Items are added separately at their regular prices.", "Les articles sont ajoutés séparément au prix unitaire."],
+  "Set in den Warenkorb": ["Add set to cart", "Ajouter le lot au panier"],
+  "Zeichenfläche": ["Drawing area", "Zone de dessin"],
+  "Sprühkopf": ["Spray cap", "Buse"],
+  "Zeichne mit Finger oder Maus. Die Vorschau zeigt nur ungefähre Strichformen und Breiten.": ["Draw with a finger or mouse. Stroke shapes and widths are illustrative.", "Dessinez au doigt ou à la souris. La forme et la largeur du trait sont approximatives."],
   "Max. 3": ["Max. 3", "Max. 3"],
   "Entwurf bearbeiten": ["Edit design", "Modifier le dessin"],
   "Menü": ["Menu", "Menu"],
@@ -849,6 +862,7 @@ function showShop(contents) {
     });
     el("filters").append(filter);
   }
+  initWorkshop();
   renderColorOptions();
   readSwatches();
   renderCollection();
@@ -1076,6 +1090,7 @@ function renderCanvasPalette() {
 
 function renderPalette() {
   el("palette").hidden = !palette.size;
+  el("palette-builder").hidden = !paletteCans().length;
   if (!palette.size) el("palette-sheet").close();
   const canvas = catalog.products.find(product => product.options?.length);
   el("design-palette").hidden = !canvas;
@@ -1113,24 +1128,266 @@ function renderPalette() {
   }
 }
 
-function buyPalette() {
-  if (!palette.size) return;
-  for (const product of palette.values()) {
-    if (cart.get(product.id)?.quantity >= maxQuantity) {
-      el("palette-error").textContent = productText(product, "name") + " · " + t("Die Höchstmenge für diesen Artikel ist erreicht.");
-      el("palette-error").hidden = false;
-      return;
+// Check the whole selection before changing any cart quantities.
+function addSelection(selection, error) {
+  if (!selection.size) return false;
+  for (const [product, quantity] of selection) {
+    if ((cart.get(product.id)?.quantity ?? 0) + quantity > maxQuantity) {
+      error.textContent = productText(product, "name") + " · " + t("Die Höchstmenge für diesen Artikel ist erreicht.");
+      error.hidden = false;
+      return false;
     }
   }
-  for (const product of palette.values()) {
+  for (const [product, quantity] of selection) {
     const item = cart.get(product.id) ?? { product, cents: product.cents, quantity: 0 };
-    item.quantity++;
+    item.quantity += quantity;
     cart.set(product.id, item);
   }
-  el("palette-error").hidden = true;
+  error.hidden = true;
   updateCartBadge();
   goTo("#warenkorb");
+  return true;
 }
+
+function buyPalette() {
+  addSelection(new Map([...palette.values()].map(product => [product, 1])), el("palette-error"));
+}
+
+const canSet = new Map();
+const workshopProducts = category => catalog.products.filter(p => p.category === category && !p.options);
+const capById = id => workshopProducts("Sprühköpfe").find(p => p.id === id);
+const paletteCans = () => workshopProducts("Spraydosen").filter(p => palette.has(p.id));
+const setCount = () => [...canSet.values()].reduce((sum, n) => sum + n, 0);
+
+function initWorkshop() {
+  const cans = workshopProducts("Spraydosen");
+  const caps = workshopProducts("Sprühköpfe");
+  el("open-set").hidden = !cans.length;
+  el("open-lab").hidden = !caps.length || !el("spray-board").getContext("2d");
+  for (const id of ["lab-cap", "extra-cap"]) {
+    const select = el(id);
+    const previous = select.value;
+    select.replaceChildren();
+    if (id === "extra-cap") select.add(new Option(t("Ohne Sprühkopf"), ""));
+    for (const cap of caps) select.add(new Option(productText(cap, "name") + " · " + euros(cap.cents), cap.id));
+    if (previous) select.value = previous;
+  }
+  el("can-list").replaceChildren(...cans.map(product => {
+    const row = document.createElement("div");
+    row.className = "can-row";
+    const name = productText(product, "name");
+    const image = document.createElement("img");
+    putProductImage(image, product);
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = name;
+    copy.append(title, euros(product.cents));
+    const controls = document.createElement("div");
+    controls.className = "stepper";
+    const change = delta => {
+      const n = (canSet.get(product) ?? 0) + delta;
+      if (n < 0 || setCount() + delta > Number(el("set-size").value)) return;
+      if (n) canSet.set(product, n);
+      else canSet.delete(product);
+      updateSet();
+    };
+    controls.append(stepperButton("−", t("Menge verringern: {name}", { name }), () => change(-1)),
+      document.createElement("output"),
+      stepperButton("+", t("Menge erhöhen: {name}", { name }), () => change(1)));
+    row.append(image, copy, controls);
+    return row;
+  }));
+}
+
+function updateSet() {
+  const count = setCount();
+  const size = Number(el("set-size").value);
+  const cap = capById(el("extra-cap").value);
+  let total = cap?.cents ?? 0;
+  el("set-builder").querySelector(".workshop-error").hidden = true;
+  for (const option of el("set-size").options) option.disabled = Number(option.value) < count;
+  const slots = [];
+  for (const [product, n] of canSet) {
+    total += product.cents * n;
+    for (let i = 0; i < n; i++) {
+      const slot = document.createElement("span");
+      slot.style.background = productColors(product)[0]?.swatch ?? "repeating-linear-gradient(45deg, var(--line-strong) 0 2px, var(--bg) 2px 6px)";
+      slot.title = productText(product, "name");
+      slots.push(slot);
+    }
+  }
+  while (slots.length < size) slots.push(document.createElement("span"));
+  el("set-slots").replaceChildren(...slots);
+  workshopProducts("Spraydosen").forEach((product, index) => {
+    const controls = el("can-list").children[index].querySelector(".stepper");
+    const n = canSet.get(product) ?? 0;
+    controls.firstChild.disabled = !n;
+    controls.lastChild.disabled = count >= size;
+    controls.querySelector("output").textContent = n;
+  });
+  const remaining = paletteCans().filter(product => !canSet.has(product));
+  el("import-cans").hidden = !remaining.length;
+  el("import-cans").disabled = count + remaining.length > 12;
+  el("set-summary").textContent = count + " / " + size + " · " + euros(total);
+  el("buy-set").disabled = count !== size;
+}
+
+function resetSet() {
+  canSet.clear();
+  el("extra-cap").value = "";
+  updateSet();
+}
+
+// Illustrative brush diameters in drawing coordinates, not physical measurements.
+const brushWidths = {
+  "Ultra Skinny": 9, "Fine Skinny": 15, "Feiner Strahl": 6, "Fein": 14,
+  "Mittelbreit": 32, "Breit": 64, "Breiter Rundstrahl": 70, "Soft Fat": 74,
+  "Wide Fat": 85, "Ultra Wide Fat": 110, "Breiter Flachstrahl": 84, "Flachstrahl": 50,
+};
+const strokes = [];
+let drawing;
+const labCap = () => capById(el("lab-cap").value);
+
+function makeStroke() {
+  const pattern = specValue(labCap(), "Sprühbild");
+  const width = brushWidths[pattern] ?? 28;
+  const flat = pattern.includes("Flachstrahl");
+  const stamp = document.createElement("canvas");
+  stamp.width = stamp.height = width * 2;
+  const ctx = stamp.getContext("2d");
+  ctx.translate(width, width);
+  if (flat) {
+    ctx.rotate(-Math.PI / 5);
+    ctx.scale(.18, 1);
+  }
+  const radius = width / 2;
+  const color = el("spray-color").value;
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(pattern.includes("Soft") ? .22 : .7, color + "bd");
+  gradient.addColorStop(1, color + "00");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-radius, -radius, width, width);
+  ctx.fillStyle = color + "88";
+  for (let i = 0; i < width * 2; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = radius * (.8 + Math.random() * .6);
+    ctx.fillRect(Math.cos(angle) * r, Math.sin(angle) * r, 1.6, 1.6);
+  }
+  return { stamp, width, flat, points: [] };
+}
+
+function paintSegment(stroke, from, to) {
+  const ctx = el("spray-board").getContext("2d");
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (stroke.flat ? 1 : stroke.width / 8)));
+  for (let i = 1; i <= steps; i++) {
+    ctx.drawImage(stroke.stamp, from.x + dx * i / steps - stroke.width, from.y + dy * i / steps - stroke.width);
+  }
+}
+
+function redrawLab() {
+  const board = el("spray-board");
+  board.getContext("2d")?.clearRect(0, 0, board.width, board.height);
+  for (const stroke of strokes) {
+    stroke.points.forEach((point, i) => paintSegment(stroke, stroke.points[i - 1] ?? point, point));
+  }
+  el("undo-stroke").disabled = el("clear-strokes").disabled = !strokes.length;
+}
+
+function updateCap() {
+  const cap = labCap();
+  putProductImage(el("cap-image"), cap);
+  el("cap-price").textContent = euros(cap.cents);
+  el("cap-pattern").textContent = cap.specs?.Sprühbild?.[language] ?? specValue(cap, "Sprühbild");
+  el("cap-use").textContent = cap.specs?.Einsatz?.[language] ?? productText(cap, "description");
+  el("spray-lab").querySelector(".workshop-error").hidden = true;
+  // A small live sample updates without changing the user's existing strokes.
+  const stroke = makeStroke();
+  const sample = el("stroke-sample");
+  const ctx = sample.getContext("2d");
+  ctx.clearRect(0, 0, sample.width, sample.height);
+  for (let x = 70; x < sample.width - 70; x += stroke.flat ? 1 : stroke.width / 8) {
+    ctx.drawImage(stroke.stamp, x - stroke.width, 80 - stroke.width);
+  }
+}
+
+function clearWorkshop() {
+  canSet.clear();
+  drawing = null;
+  strokes.length = 0;
+  redrawLab();
+  el("stroke-sample").getContext("2d")?.clearRect(0, 0, 600, 160);
+  putProductImage(el("cap-image"));
+  el("set-size").value = "3";
+  el("spray-color").value = "#244fcc";
+  for (const id of ["can-list", "set-slots", "set-summary", "lab-cap", "extra-cap", "cap-price", "cap-pattern", "cap-use"]) el(id).replaceChildren();
+  for (const error of document.querySelectorAll(".workshop-error")) error.textContent = "";
+}
+
+function bindWorkshop() {
+  el("open-set").onclick = () => {
+    updateSet();
+    el("set-builder").querySelector(".sheet-body").scrollTop = 0;
+    openSheet("set-builder");
+  };
+  el("reset-set").onclick = resetSet;
+  el("set-size").onchange = el("extra-cap").onchange = updateSet;
+  el("palette-builder").onclick = () => {
+    el("palette-sheet").close();
+    el("open-set").click();
+  };
+  el("import-cans").onclick = () => {
+    for (const product of paletteCans()) if (!canSet.has(product)) canSet.set(product, 1);
+    const minimum = Math.max(Number(el("set-size").value), setCount());
+    el("set-size").value = [3, 6, 12].find(size => size >= minimum);
+    updateSet();
+  };
+  el("buy-set").onclick = () => {
+    if (setCount() !== Number(el("set-size").value)) return;
+    const selection = new Map(canSet);
+    const cap = capById(el("extra-cap").value);
+    if (cap) selection.set(cap, 1);
+    if (addSelection(selection, el("set-builder").querySelector(".workshop-error"))) resetSet();
+  };
+  function openLab(cap) {
+    if (cap) el("lab-cap").value = cap.id;
+    updateCap();
+    redrawLab();
+    el("spray-lab").querySelector(".lab-grid").scrollTop = 0;
+    openSheet("spray-lab");
+  }
+  el("open-lab").onclick = () => openLab();
+  el("detail-lab").onclick = () => openLab(activeProduct);
+  el("lab-cap").onchange = el("spray-color").oninput = updateCap;
+  el("buy-cap").onclick = () => addSelection(new Map([[labCap(), 1]]), el("spray-lab").querySelector(".workshop-error"));
+  el("undo-stroke").onclick = () => { strokes.pop(); redrawLab(); };
+  el("clear-strokes").onclick = () => { strokes.length = 0; redrawLab(); };
+  const board = el("spray-board");
+  const point = event => {
+    const rect = board.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * board.width / rect.width, y: (event.clientY - rect.top) * board.height / rect.height };
+  };
+  board.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    board.setPointerCapture(event.pointerId);
+    drawing = makeStroke();
+    drawing.pointer = event.pointerId;
+    strokes.push(drawing);
+    const start = point(event);
+    drawing.points.push(start);
+    paintSegment(drawing, start, start);
+    el("undo-stroke").disabled = el("clear-strokes").disabled = false;
+  };
+  board.onpointermove = event => {
+    if (drawing?.pointer !== event.pointerId) return;
+    const next = point(event);
+    paintSegment(drawing, drawing.points.at(-1), next);
+    drawing.points.push(next);
+  };
+  board.onlostpointercapture = () => { drawing = null; };
+}
+
 
 function normalizeSearch(value) {
   return value.toLowerCase().replaceAll("ß", "ss").normalize("NFD")
@@ -1630,6 +1887,7 @@ function renderProductCopy(product) {
     return link;
   }));
   renderRelated(product);
+  el("detail-lab").hidden = product.category !== "Sprühköpfe" || el("open-lab").hidden;
   el("detail-crumb").textContent = t(product.category);
   el("detail-category").textContent = [product.brand, t(product.category)].filter(Boolean).join(" · ");
   el("liter-price").textContent = pricePerLiter(product);
@@ -2013,6 +2271,7 @@ function completeOrder() {
 }
 
 function lockShop() {
+  clearWorkshop();
   el("invite").value = "";
   catalog = activeProduct = completedOrder = canvasDraft = undefined;
   layoutShop();
@@ -2105,6 +2364,7 @@ function setLanguage(value) {
     option.querySelector(".catalog-color-name").textContent = catalog.colors[option.dataset.color][language];
   }
   syncComparison();
+  initWorkshop();
   renderCollection();
   renderSpecFilters(true);
   renderRecent();
@@ -2247,6 +2507,7 @@ if (window.top === window.self) {
     el("palette-heading").focus({ preventScroll: true });
     el("palette").scrollIntoView();
   });
+  bindWorkshop();
   el("buy-palette").addEventListener("click", buyPalette);
   el("clear-palette").addEventListener("click", () => {
     palette.clear();

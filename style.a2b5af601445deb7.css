@@ -699,3 +699,75 @@ html:has(.sheet[open]) { overflow: hidden; }
   .compact #comparison thead th { min-height: 3rem; }
   .compact #compare-help { display: none; }
 }
+
+/* Set builder and spray cap studio */
+.workshop-links { display: flex; border-block: 1px solid var(--ink); }
+.workshop-links button { display: flex; flex: 1; align-items: center; justify-content: center; gap: .65rem; background: transparent; color: var(--ink); border: 0; padding: .8rem .35rem; min-height: 48px; font: 700 clamp(1rem, 2vw, 1.4rem) var(--display); }
+.workshop-links button + button { border-left: 1px solid var(--line); }
+.workshop-links svg { color: var(--accent); }
+.workshop-links button:hover { background: var(--surface); }
+#detail-lab { text-decoration: underline; min-height: 44px; margin-bottom: .6rem; }
+.workshop { width: min(94%, 42rem); margin: auto; padding: 1.25rem; border: 1px solid var(--line); }
+.workshop .sheet-body { min-height: 0; display: block; }
+.workshop .primary, .workshop button { min-height: 44px; }
+.workshop .dialog-header, .workshop-footer { flex-shrink: 0; }
+.workshop :is(label,p) { margin: 0; font-size: .88rem; }
+.workshop p { color: var(--muted); line-height: 1.4; }
+.workshop .workshop-error { color: var(--error); grid-column: 1/-1; }
+.workshop-error:empty { display: none; }
+.set-sizes, .lab-actions, .cap-info { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.set-sizes select { width: 5rem; min-height: 44px; padding-block: .2rem; }
+.set-sizes button, #undo-stroke { margin-left: auto; }
+#set-slots { display: flex; gap: .2rem; }
+#set-slots span { flex: 1; height: 1rem; border: 1px solid var(--line-strong); background: var(--media); }
+#can-list { margin-bottom: 1rem; }
+.can-row { display: grid; grid-template-columns: 3.25rem 1fr auto; align-items: center; gap: .7rem; font-size: .85rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.can-row strong { display: block; font: 700 1.12rem/1.1 var(--display); }
+.can-row img, .cap-info img { width: 100%; height: 4rem; object-fit: contain; background: var(--media); padding: .25rem; }
+.can-row .stepper button { width: 44px; }
+#extra-cap, #lab-cap { margin: .4rem 0 .65rem; }
+.workshop-footer { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .65rem; border-top: 1px solid var(--ink); padding-top: .75rem; }
+#set-summary { font: 700 1.2rem var(--display); }
+#spray-lab { width: min(96%, 60rem); }
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; overflow: auto; padding: .3rem; }
+.lab-paper, .lab-options { min-width: 0; }
+#spray-board, #stroke-sample { display: block; width: 100%; height: auto; background-color: #faf9f5; }
+#spray-board { touch-action: none; cursor: crosshair; background-image: radial-gradient(#201d181c .85px, transparent 1px); background-size: 15px 15px; outline: 1px solid var(--line); }
+.lab-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+#stroke-sample { width: 7rem; height: 2rem; object-fit: contain; }
+.compact #spray-lab { width: 100%; }
+#buy-cap span:last-child { white-space: nowrap; }
+#spray-color { width: 3rem; padding: .15rem; min-height: 44px; cursor: pointer; }
+.lab-actions { margin-top: .5rem; font-size: .86rem; }
+.cap-info { margin-block: .8rem; }
+.cap-info img { width: 4rem; }
+.cap-info div { flex: 1; min-width: 0; }
+#buy-cap { width: 100%; margin-top: .9rem; }
+.compact .workshop { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: .65rem .85rem max(.7rem, env(safe-area-inset-bottom)); gap: .45rem; }
+.compact .workshop .sheet-body { flex: 1; }
+.compact .can-row { gap: .45rem; grid-template-columns: 2.5rem 1fr auto; }
+.compact .workshop-footer .primary { font-size: 1rem; padding: .5rem; }
+.compact .workshop-links button { gap: .35rem; }
+@media (max-width: 660px) and (orientation: portrait), (max-width: 550px) {
+  .lab-grid { display: flex; flex-direction: column; gap: .4rem; }
+  .lab-paper, .lab-options { flex: none; }
+  .cap-info { margin: .25rem 0 .65rem; }
+  .lab-actions { gap: .4rem; }
+  .lab-actions label { position: absolute; clip-path: inset(50%); }
+  #set-summary { font-size: 1rem; }
+}
+@media (max-height: 480px) {
+  .compact .workshop { gap: .25rem; padding-block: .25rem; }
+  .compact .workshop-footer { padding-top: .2rem; }
+  .compact #set-slots span { height: .45rem; }
+  .compact .lab-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .lab-paper { position: sticky; top: 0; align-self: start; }
+  #spray-board { width: min(100%, calc(150dvh - 12rem)); margin: auto; }
+}
+.lab-footer { flex: none; }
+.lab-footer #buy-cap { margin: 0; min-height: 48px; }
+.lab-footer .workshop-error { margin-bottom: .4rem; }
+.compact .lab-grid { flex: 1; align-content: start; }
+@media (max-height: 480px) and (min-width: 551px) {
+  #spray-board { width: min(100%, calc(150dvh - 16rem)); }
+}

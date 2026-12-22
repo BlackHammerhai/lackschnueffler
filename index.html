@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-pExC42QWdolNANaLo1hF9G13L+4q8Oyuyg8qYQCsG57vpkdBELtEltA5JsJdPieP'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-L0lEN/WcgOVzIVlHqOqL8RsOJqeGJ2cANRGUSbJjU9IsJiC1WL9gHmM/xZG80X8S'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.6b4044813d3a3b07.css" integrity="sha384-a0BEgT06OwccJRvxNwCT09VytKtn9O0wHA8ZCbvMsQPU8S3GG5Rg0ls8iYqAv6q1">
-  <script type="module" src="./app.a44c42e364167689.js" integrity="sha384-pExC42QWdolNANaLo1hF9G13L+4q8Oyuyg8qYQCsG57vpkdBELtEltA5JsJdPieP"></script>
+  <link rel="stylesheet" href="./style.a2b5af601445deb7.css" integrity="sha384-orWvYBRF3rdTvWmz6iALUJaSTXZX7irDLW7+MPEthmrrE3viNoCOik1ZvT2nnlrG">
+  <script type="module" src="./app.2f494437f59c80e5.js" integrity="sha384-L0lEN/WcgOVzIVlHqOqL8RsOJqeGJ2cANRGUSbJjU9IsJiC1WL9gHmM/xZG80X8S"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -81,6 +81,10 @@
             <img src="./spruehdosen-foto.webp" alt="">
           </div>
         </section>
+        <div class="frame workshop-links">
+          <button id="open-set" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5v14H2zM10 7h5v14h-5zM18 7h5v14h-5zM3 4h3m5 0h3m5 0h3"/></svg><span>Dosenset</span> ↗</button>
+          <button id="open-lab" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16C14-4 23 3 10 13S4 25 22 10" stroke-width="3"/></svg><span>Strichlabor</span> ↗</button>
+        </div>
         <section class="frame collection" id="collection" aria-labelledby="collection-title" hidden>
           <div class="collection-heading">
             <h2 id="collection-title">LS Kollektion</h2>
@@ -157,6 +161,7 @@
             <ul id="palette-items"></ul>
             <div class="palette-actions">
               <span id="palette-total" role="status"></span>
+              <button type="button" class="line-button" id="palette-builder" hidden>Dosenset</button>
               <a class="line-button" id="design-palette" hidden>Leinwand gestalten</a>
               <button type="button" id="buy-palette" class="primary">Palette in den Warenkorb</button>
             </div>
@@ -203,6 +208,7 @@
             <div id="detail-colors"></div>
             <dl id="detail-highlights"></dl>
             <button type="button" id="studio-launch" class="phone primary" hidden><img alt="" id="studio-preview" hidden><span id="studio-label">Leinwand gestalten</span></button>
+            <button type="button" class="line-button" id="detail-lab" aria-haspopup="dialog" hidden>Im Strichlabor testen →</button>
             <p id="detail-description" class="detail-description"></p>
             <section id="set-contents" hidden>
               <h2>Im Set</h2>
@@ -362,6 +368,50 @@
   </dialog>
   <dialog class="sheet" id="studio" aria-label="Leinwand gestalten">
     <header class="dialog-header"><h2>Leinwand gestalten</h2><button class="line-button" data-close>Fertig</button></header>
+  </dialog>
+  <dialog class="sheet workshop" id="set-builder" aria-labelledby="builder-title">
+    <header class="dialog-header"><h2 id="builder-title">Dosenset</h2><button class="icon-button" data-close aria-label="Schließen">×</button></header>
+    <div class="set-sizes">
+      <label for="set-size">Dosen im Set</label>
+      <select id="set-size"><option>3</option><option>6</option><option>12</option></select>
+      <button class="line-button" id="reset-set">Leeren</button>
+    </div>
+    <div id="set-slots" aria-hidden="true"></div>
+    <div class="sheet-body">
+      <button id="import-cans" class="tool-button">Dosen aus Palette übernehmen</button>
+      <div id="can-list"></div>
+      <label for="extra-cap">Sprühkopf (optional)</label>
+      <select id="extra-cap"></select>
+      <p>Einzelpreise ohne Rabatt. Die Artikel werden einzeln in den Warenkorb gelegt.</p>
+    </div>
+    <div class="workshop-footer">
+      <p class="workshop-error" role="alert"></p>
+      <div id="set-summary" role="status"></div>
+      <button class="primary" id="buy-set">Set in den Warenkorb</button>
+    </div>
+  </dialog>
+  <dialog class="sheet workshop" id="spray-lab" aria-labelledby="lab-title">
+    <header class="dialog-header"><h2 id="lab-title">Strichlabor</h2><button class="icon-button" data-close aria-label="Schließen">×</button></header>
+    <div class="lab-grid">
+      <div class="lab-paper">
+        <canvas id="spray-board" width="960" height="640" aria-label="Zeichenfläche"></canvas>
+        <div class="lab-actions">
+          <label for="spray-color">Farbe</label><input id="spray-color" type="color" value="#244fcc">
+          <button class="line-button" id="undo-stroke">Rückgängig</button>
+          <button class="line-button" id="clear-strokes">Leeren</button>
+        </div>
+      </div>
+      <div class="lab-options">
+        <div class="lab-heading"><label for="lab-cap">Sprühkopf</label><canvas id="stroke-sample" width="600" height="160" aria-hidden="true"></canvas></div>
+        <select id="lab-cap"></select>
+        <div class="cap-info"><img id="cap-image" alt=""><div><strong id="cap-pattern"></strong><p id="cap-use"></p></div></div>
+        <p>Zeichne mit Finger oder Maus. Die Vorschau zeigt nur ungefähre Strichformen und Breiten.</p>
+      </div>
+    </div>
+    <div class="lab-footer">
+        <p class="workshop-error" role="alert"></p>
+        <button class="primary" id="buy-cap"><span>In den Warenkorb</span><span id="cap-price"></span></button>
+    </div>
   </dialog>
   <dialog id="mini-cart" aria-labelledby="mini-title">
     <header class="dialog-header">
