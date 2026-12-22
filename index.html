@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-efkyoK8O5zoWJgCAKSCCb3QpPLSIYmvs3WD6CBiFfWU3G9gr/J34kNwOO0E7q8Ve'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-yn7VinJn1mi6MdND6C05v+7W83x+3kumRXuKeqsoxzaLiY3/OTPcqjFZ4u0SZybp'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Lackschnüffler · Schulshop</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
-  <link rel="stylesheet" href="./style.100f5a8bd1cb6a5b.css" integrity="sha384-EA9ai9HLalvQYtdgxHnV+9j43JKL/wzJkR+BhDIjZC71TaBhNVhdxXq3zuh9tFrw">
-  <script type="module" src="./app.79f932a0af0ee73a.js" integrity="sha384-efkyoK8O5zoWJgCAKSCCb3QpPLSIYmvs3WD6CBiFfWU3G9gr/J34kNwOO0E7q8Ve"></script>
+  <link rel="stylesheet" href="./style.75360dcd2fdb62d3.css" integrity="sha384-dTYNzS/bYtM92DNyE+HQHF2evnNJM6GbbJizROl/dDO7ay9wikb4NH5CaOn9L01e">
+  <script type="module" src="./app.ca7ed58a7267d668.js" integrity="sha384-yn7VinJn1mi6MdND6C05v+7W83x+3kumRXuKeqsoxzaLiY3/OTPcqjFZ4u0SZybp"></script>
 </head>
 <body>
   <header class="site-header frame">
@@ -420,6 +420,17 @@
         <p class="workshop-error" role="alert"></p>
         <button class="primary" id="buy-cap"><span>In den Warenkorb</span><span id="cap-price"></span></button>
     </div>
+  </dialog>
+  <dialog class="sheet" id="choice-sheet" aria-labelledby="choice-title">
+    <header class="dialog-header">
+      <h2 id="choice-title"></h2>
+      <button type="button" class="icon-button" data-close aria-label="Schließen" autofocus>×</button>
+    </header>
+    <input type="search" id="choice-search" placeholder="Suchen" aria-label="Suchen" autocomplete="off" hidden>
+    <div id="choice-groups" hidden></div>
+    <p id="choice-hint" hidden></p>
+    <div id="choice-list"></div>
+    <p id="choice-empty" role="status" hidden>Keine Treffer</p>
   </dialog>
   <dialog id="mini-cart" aria-labelledby="mini-title">
     <header class="dialog-header">

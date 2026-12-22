@@ -10,6 +10,17 @@ const translations = {
   "Leeren": ["Clear", "Vider"],
   "Dosen aus Palette übernehmen": ["Import cans from palette", "Importer les bombes de la palette"],
   "Sprühkopf (optional)": ["Optional cap", "Buse en option"],
+  "Für Details und feine Konturen": ["For details and fine outlines", "Pour les détails et les contours fins"],
+  "Für Linien und kleine Flächen": ["For lines and small fills", "Pour les lignes et les petites surfaces"],
+  "Für kräftige Linien und große Flächen": ["For bold lines and large fills", "Pour les traits épais et les grandes surfaces"],
+  "Für Schrift und kantige Striche": ["For lettering and angled strokes", "Pour le lettrage et les traits anguleux"],
+  "Alle Strichformen": ["All spray patterns", "Tous les types de jet"],
+  "Fein": ["Fine", "Fin"],
+  "Mittel": ["Medium", "Moyen"],
+  "Breit": ["Wide", "Large"],
+  "Flach": ["Flat", "Plat"],
+  "Auswählen": ["Choose", "Choisir"],
+  "Keine Treffer": ["No matches", "Aucun résultat"],
   "Ohne Sprühkopf": ["No cap", "Sans buse"],
   "Einzelpreise ohne Rabatt. Die Artikel werden einzeln in den Warenkorb gelegt.": ["Items are added separately at their regular prices.", "Les articles sont ajoutés séparément au prix unitaire."],
   "Set in den Warenkorb": ["Add set to cart", "Ajouter le lot au panier"],
@@ -542,6 +553,7 @@ class CanvasEditor {
     field("layer").replaceChildren(...this.layers.map((layer, index) =>
       new Option(t(designTools[layer.type]) + " " + layer.id, String(index), false, layer === this.selected)));
     if (!this.selected) field("layer").selectedIndex = -1;
+    syncChoice(field("layer"));
     if (!this.selected) return;
     field("lettering-field").hidden = this.selected.type !== "text";
     field("object-color-field").hidden = this.selected.type === "image";
@@ -815,10 +827,177 @@ let completedOrder;
 let canvasEditor;
 let canvasDraft;
 
+// Keep the form controls as the source of truth for resets and dependent filters.
+function syncChoice(select) {
+  const button = el("choose-" + select.id);
+  const text = select.selectedOptions[0]?.textContent || t("Auswählen");
+  button.textContent = text;
+  button.disabled = select.disabled || !select.options.length;
+  button.setAttribute("aria-label", choiceLabel(select) + " · " + text);
+}
+
+function choiceLabel(select) {
+  return select.id === "shop-language" ? t("Sprache")
+    : select.name ? t(select.name) : el("choose-" + select.id).labels[0].textContent;
+}
+
+function bindChoice(select) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "choose-" + select.id;
+  button.className = "choice-trigger";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "choice-sheet");
+  const label = select.labels[0];
+  select.hidden = true;
+  select.after(button);
+  if (label) label.htmlFor = button.id;
+  button.addEventListener("click", () => openChoices(select));
+  select.addEventListener("change", () => syncChoice(select));
+  syncChoice(select);
+}
+
+const capGuides = {
+  Fein: "Für Details und feine Konturen",
+  Mittel: "Für Linien und kleine Flächen",
+  Breit: "Für kräftige Linien und große Flächen",
+  Flach: "Für Schrift und kantige Striche",
+};
+
+function capGroup(cap) {
+  const pattern = specValue(cap, "Sprühbild");
+  if (pattern.includes("Flachstrahl")) return "Flach";
+  const width = brushWidths[pattern] ?? 28;
+  return width < 20 ? "Fein" : width < 50 ? "Mittel" : "Breit";
+}
+
+function openChoices(select) {
+  const dialog = el("choice-sheet");
+  const list = el("choice-list");
+  const search = el("choice-search");
+  const groups = el("choice-groups");
+  const caps = select.id === "lab-cap" || select.id === "extra-cap";
+  const options = [...select.options];
+  const current = caps && capById(select.value);
+  let group = current ? capGroup(current) : "Mittel";
+  el("choice-title").textContent = choiceLabel(select);
+  search.hidden = options.length <= 8;
+  search.value = "";
+  dialog.classList.toggle("searchable", !search.hidden);
+  const hint = el("choice-hint");
+  hint.hidden = groups.hidden = !caps;
+  groups.replaceChildren();
+
+  const choices = options.map(option => {
+    const cap = caps && option.value ? capById(option.value) : null;
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "choice-row";
+    row.disabled = option.disabled;
+    row.setAttribute("aria-pressed", String(option.selected));
+    const label = document.createElement("span");
+    label.textContent = option.textContent;
+    row.append(label);
+    if (cap) {
+      const image = document.createElement("img");
+      putProductImage(image, cap);
+      row.prepend(image);
+      label.textContent = productText(cap, "name");
+      const pattern = document.createElement("small");
+      pattern.textContent = cap.specs?.Sprühbild?.[language] || specValue(cap, "Sprühbild");
+      label.append(" ", pattern);
+    }
+    if (select.id === "shop-language") {
+      label.textContent = { de: "Deutsch", en: "English", fr: "Français" }[option.value];
+      label.lang = option.value;
+    }
+    if (select.id === "canvas-layer") {
+      const layer = canvasEditor.layers[option.index];
+      if (layer.type === "text") label.textContent += " · " + layer.text;
+    }
+    const priced = cap ?? (select.id === "canvas-size" && activeProduct.options[option.index]);
+    if (priced) {
+      const price = document.createElement("strong");
+      price.textContent = euros(priced.cents);
+      row.append(price);
+    }
+    row.addEventListener("click", () => {
+      dialog.close();
+      select.selectedIndex = option.index;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    return { row, group: cap && capGroup(cap), text: normalizeSearch(label.textContent) };
+  });
+
+  function render() {
+    const query = normalizeSearch(search.value);
+    const rows = choices.filter(choice => query
+      ? choice.text.includes(query)
+      : !choice.group || choice.group === group).map(choice => choice.row);
+    if (caps) hint.textContent = t(query ? "Alle Strichformen" : capGuides[group]);
+    for (const button of groups.children) {
+      button.setAttribute("aria-pressed", String(!query && button.value === group));
+    }
+    list.replaceChildren(...rows);
+    list.scrollTop = 0;
+    el("choice-empty").hidden = !!rows.length;
+  }
+
+  if (caps) {
+    const available = new Set(choices.map(choice => choice.group).filter(Boolean));
+    if (!available.has(group)) group = available.values().next().value;
+    for (const key of Object.keys(capGuides)) {
+      if (!available.has(key)) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = key;
+      button.textContent = t(key);
+      button.onclick = () => {
+        group = key;
+        search.value = "";
+        render();
+      };
+      groups.append(button);
+    }
+  }
+  search.oninput = render;
+  render();
+  dialog.showModal();
+  list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+}
+
+function clearChoices() {
+  el("choice-search").oninput = null;
+  el("choice-search").value = "";
+  el("choice-list").replaceChildren();
+  el("choice-groups").replaceChildren();
+}
+
+el("choice-sheet").addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  const rows = [...el("choice-list").querySelectorAll("button:enabled")];
+  if (!rows.length) return;
+  if (event.target === el("choice-search") && event.key === "Enter" && rows.length === 1) {
+    event.preventDefault();
+    rows[0].click();
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const index = rows.indexOf(event.target);
+    const next = event.key === "ArrowDown" ? (index + 1) % rows.length
+      : index <= 0 ? rows.length - 1 : index - 1;
+    rows[next].focus();
+  }
+});
+
+for (const select of document.querySelectorAll("select")) bindChoice(select);
+el("choice-sheet").addEventListener("close", () => {
+  if (!el("choice-sheet").open) clearChoices();
+});
+
 const phone = matchMedia("(max-width: 760px), (max-height: 480px) and (max-width: 960px)");
 // Keep the original controls and state when rotating or resizing.
 const mobileSlots = [
-  ["navigation", "menu-body"], ["shop-language", "menu-body"], ["theme-toggle", "menu-body"], ["lock", "menu-body"],
+  ["navigation", "menu-body"], ["choose-shop-language", "menu-body"], ["theme-toggle", "menu-body"], ["lock", "menu-body"],
   ["palette", "palette-sheet"], ["canvas-editor", "studio"],
   ["show-palette", "account-tools"],
 ].map(([id, target]) => {
@@ -1219,6 +1398,7 @@ function initWorkshop() {
     if (id === "extra-cap") select.add(new Option(t("Ohne Sprühkopf"), ""));
     for (const cap of caps) select.add(new Option(productText(cap, "name") + " · " + euros(cap.cents), cap.id));
     if (previous) select.value = previous;
+    syncChoice(select);
   }
   el("can-list").replaceChildren(...cans.map(product => {
     const row = document.createElement("div");
@@ -1248,6 +1428,8 @@ function initWorkshop() {
 }
 
 function updateSet() {
+  syncChoice(el("set-size"));
+  syncChoice(el("extra-cap"));
   const count = setCount();
   const size = Number(el("set-size").value);
   const cap = capById(el("extra-cap").value);
@@ -1400,6 +1582,7 @@ function bindWorkshop() {
   };
   function openLab(cap) {
     if (cap) el("lab-cap").value = cap.id;
+    syncChoice(el("lab-cap"));
     updateCap();
     redrawLab();
     el("spray-lab").querySelector(".lab-grid").scrollTop = 0;
@@ -1613,8 +1796,12 @@ function renderSpecFilters(preserve = false) {
       select.add(new Option(text, value));
     }
     select.value = previous.get(key) ?? "";
-    label.append(select);
-    panel.append(label);
+    select.id = "spec-" + specFields.indexOf(key);
+    label.htmlFor = select.id;
+    const field = document.createElement("div");
+    field.append(label, select);
+    panel.append(field);
+    bindChoice(select);
   }
 }
 
@@ -1744,6 +1931,7 @@ function renderProducts(category = activeCategory, fade = false) {
   const matches = filteredProducts(candidates);
   const sort = el("catalog-sort").value;
   el("catalog-sort").options[0].textContent = query ? t("Relevanz") : t("Nach Kategorie");
+  el("filter-body").querySelectorAll("select").forEach(syncChoice);
   const categories = (sort || query) ? [null] : category === "Alle" ? catalogCategories() : [category];
   const groups = [];
   for (const name of categories) {
@@ -1913,6 +2101,7 @@ function renderDetail(product) {
   if (product.options && canvasDraft) {
     for (const [id, value] of Object.entries(canvasDraft)) el(id).value = value;
   }
+  el("canvas-options").querySelectorAll("select").forEach(syncChoice);
   clearCanvasError();
   updateDetailQuantity(0);
   updateDetailPrice();
@@ -2576,6 +2765,8 @@ function lockShop() {
   for (const id of ["shop", "navigation", "account-tools"]) el(id).hidden = true;
   el("gate").hidden = false;
   history.replaceState(null, "", location.pathname + location.search);
+  clearChoices();
+  document.querySelectorAll("select").forEach(syncChoice);
   el("invite").focus();
 }
 
@@ -2594,6 +2785,7 @@ function setLanguage(value) {
   currency = currencyFormat();
   productNameOrder = new Intl.Collator(languages[language], nameCollatorOptions);
   for (const update of updateShellCopy) update();
+  document.querySelectorAll("select").forEach(syncChoice);
   if (matchMedia("(pointer: coarse)").matches) {
     el("canvas-empty").textContent = t("Tippe unten auf ein Werkzeug. Ziehe das Element dann an seinen Platz.");
   }
@@ -2873,7 +3065,7 @@ if (window.top === window.self) {
     if (catalog) lockShop();
   });
 } else {
-  el("shop-language").disabled = true;
+  el("choose-shop-language").disabled = true;
   el("gate").hidden = true;
   el("frame-notice").hidden = false;
 }
