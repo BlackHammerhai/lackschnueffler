@@ -1149,6 +1149,15 @@ function showView(view, title, scrollToCatalog = false) {
 const productHref = (product) => "#produkt/" + product.id;
 
 function putProductImage(image, product, alt = "") {
+  // Frame the primary photo in a square. Gallery close-ups keep their own layout.
+  const frame = product?.display;
+  image.classList.toggle("packshot", !!frame);
+  image.style.clipPath = frame?.clip
+    ? "polygon(" + frame.clip.map(([x, y]) => x + "% " + y + "%").join(",") + ")"
+    : "";
+  image.style.transform = frame
+    ? `rotate(${frame.angle ?? 0}deg) scale(${frame.scale}) translate(${frame.x ?? 0}%, ${frame.y ?? 0}%)`
+    : "";
   const source = product?.image;
   image.onerror = null;
   const fallback = image.nextElementSibling;
@@ -2267,7 +2276,7 @@ function renderProductCopy(product) {
 
 function renderProductGallery(product, selectedView = 0) {
   const firstLabel = product.category === "Spraydosen" ? "Vorderansicht" : "Gesamtansicht";
-  galleryViews = [{ label: firstLabel, image: product.image }, ...(product.views ?? [])];
+  galleryViews = [{ label: firstLabel, image: product.image, display: product.display }, ...(product.views ?? [])];
   const hasGallery = galleryViews.length > 1;
   const thumbnails = hasGallery ? galleryViews.map((view, index) => {
     const button = document.createElement("button");
@@ -2296,8 +2305,8 @@ function selectGalleryView(index, animate = true) {
   putProductImage(image, view, productText(activeProduct, "name") + " – " + t(view.label));
   if (animate && direction && !image.hidden && !reducedMotion.matches) {
     galleryAnimation = image.animate([
-      { opacity: .35, transform: `translateX(${direction * 14}px) scale(.98)` },
-      { opacity: 1, transform: "none" },
+      { opacity: .35, translate: `${direction * 14}px 0` },
+      { opacity: 1, translate: "0 0" },
     ], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
   }
   el("gallery-caption").textContent = t(view.label) + " · " + (galleryIndex + 1) + " / " + galleryViews.length;

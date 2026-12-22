@@ -826,3 +826,22 @@ html:has(.sheet[open]) { overflow: hidden; }
 @media (min-width: 761px) and (min-height: 481px) { #choice-sheet { margin: auto; border: 1px solid var(--line); } }
 @media (max-width: 360px) { .choice-row { gap: .45rem; font-size: .9rem; } .choice-row img { width: 2.5rem; height: 2.5rem; } }
 @media (max-height: 480px) { #choice-sheet.searchable { height: 100dvh; } #choice-sheet { max-height: 100dvh; padding-block: .4rem; gap: .25rem; } }
+
+/* A square contain box keeps catalog framing consistent at every thumbnail size. */
+img.packshot { aspect-ratio: 1; }
+:is(.product-media, .detail-media, .order-media, .gallery-thumb, .cart-notice-media) img.packshot {
+  inset: 0;
+  margin: auto;
+  width: auto;
+}
+:is(.product-media, .detail-media):has(img.packshot)::before {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--photo-inset) + (100% - 2 * var(--photo-inset)) * .035);
+  width: 40%;
+  height: 7%;
+  background: radial-gradient(ellipse, #0005, transparent 70%);
+}
+.can-row img.packshot { height: auto; padding: 0; background: none; }
+.compact-product img.packshot { background: none; }
+#comparison thead img.packshot { display: block; width: auto; margin-inline: auto; padding: 0; background: none; }
