@@ -817,7 +817,27 @@ const palette = new Map();
 const swatches = new Map();
 let favoritesOnly = false;
 let catalogPosition;
-let catalogFade;
+// Reveal each card once. Keep the content visible if observation is unavailable.
+const cardObserver = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
+  let index = 0;
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    cardObserver.unobserve(target);
+    if (!target.isConnected || reducedMotion.matches) continue;
+    target.style.setProperty("--arrival-delay", Math.min(index++, 5) * 32 + "ms");
+    target.classList.add("arriving");
+  }
+});
+
+function pulseIcon(icon) {
+  if (reducedMotion.matches) return;
+  for (const animation of icon.getAnimations()) {
+    if (animation.id === "shop-pulse") animation.cancel();
+  }
+  icon.animate([
+    { scale: ".84" }, { scale: "1.22", offset: .42 }, { scale: "1" },
+  ], { id: "shop-pulse", duration: 310, easing: "ease-out" });
+}
 let activeProduct;
 let galleryViews = [];
 let galleryIndex = 0;
@@ -1058,7 +1078,7 @@ function showShop(contents) {
   renderColorOptions();
   readSwatches();
   renderCollection();
-  renderProducts("Alle");
+  renderProducts("Alle", true);
   renderPhotoCredits();
   el("gate").hidden = true;
   el("navigation").hidden = false;
@@ -1918,7 +1938,7 @@ function renderEmptyResults(empty, query) {
   });
 }
 
-function renderProducts(category = activeCategory, fade = false) {
+function renderProducts(category = activeCategory, animate = false) {
   if (activeCategory !== category) {
     activeCategory = category;
     renderSpecFilters();
@@ -1961,14 +1981,10 @@ function renderProducts(category = activeCategory, fade = false) {
   }
   suggestProducts(matches);
   const results = el("products");
-  catalogFade?.cancel();
-  catalogFade = undefined;
+  cardObserver?.disconnect();
   results.replaceChildren(...groups);
-  if (fade && groups.length && !reducedMotion.matches) {
-    catalogFade = results.animate([{ opacity: .7 }, { opacity: 1 }], {
-      duration: 200,
-      easing: "ease-out",
-    });
+  if (animate && cardObserver && !reducedMotion.matches) {
+    for (const card of results.querySelectorAll(".product")) cardObserver.observe(card);
   }
   el("catalog-count").textContent = articleCount(matches.length);
   el("apply-filters").textContent = t("Anzeigen · {count}", { count: articleCount(matches.length) });
@@ -2020,6 +2036,7 @@ function renderProductCard(product, related = false) {
     } else {
       heart.setAttribute("aria-pressed", String(favorites.has(product.id)));
       el("favorite-count").textContent = favorites.size;
+      pulseIcon(heart.querySelector("svg"));
     }
   });
   const article = card.querySelector("article");
@@ -2049,6 +2066,7 @@ function renderProductCard(product, related = false) {
     cart.set(product.id, item);
     updateCartBadge();
     el("storefront").append(el("cart-notice"));
+    if (added) pulseIcon(quickAdd.querySelector("svg"));
     showCartNotice(item, added, quickAdd);
   });
   actions.append(quickAdd);
@@ -2526,7 +2544,9 @@ function syncQuickAdd(button) {
 
 function updateCartBadge(summary = cartTotals()) {
   el("products").querySelectorAll(".quick-add").forEach(syncQuickAdd);
-  el("cart-count").textContent = summary.count;
+  const badge = el("cart-count");
+  if (catalog && Number(badge.textContent) !== summary.count) pulseIcon(badge);
+  badge.textContent = summary.count;
   el("open-cart").setAttribute("aria-label", t("Warenkorb, {count}", { count: articleCount(summary.count) }));
 }
 
@@ -2715,8 +2735,7 @@ function lockShop() {
   layoutShop();
   galleryViews = [];
   galleryAnimation?.cancel();
-  catalogFade?.cancel();
-  catalogFade = undefined;
+  cardObserver?.disconnect();
   el("canvas-description").value = "";
   canvasEditor.reset();
   updateStudioPreview();

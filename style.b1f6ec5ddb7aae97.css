@@ -845,3 +845,46 @@ img.packshot { aspect-ratio: 1; }
 .can-row img.packshot { height: auto; padding: 0; background: none; }
 .compact-product img.packshot { background: none; }
 #comparison thead img.packshot { display: block; width: auto; margin-inline: auto; padding: 0; background: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes product-arrival {
+    from { opacity: .48; translate: 0 14px; }
+  }
+  .product.arriving {
+    animation: product-arrival .36s var(--ease) var(--arrival-delay) backwards;
+  }
+  @keyframes photo-arrival {
+    from { scale: .9; opacity: .45; }
+  }
+  #detail-view:not([hidden]) .detail-media img {
+    animation: photo-arrival .45s var(--ease);
+  }
+  @keyframes sheet-arrival {
+    from { translate: 0 3rem; opacity: .3; }
+  }
+  .compact .sheet[open] { animation: sheet-arrival .29s var(--ease); }
+  @keyframes backdrop-in {
+    from { opacity: 0; }
+  }
+  dialog[open]::backdrop { animation: backdrop-in .22s ease-out; }
+  @keyframes option-arrival {
+    from { opacity: .45; translate: 0 7px; }
+  }
+  #filter-body details[open] > :not(summary), #choice-sheet[open] #choice-list,
+  .cart-undo, #compare-bar:not([hidden]) {
+    animation: option-arrival .22s var(--ease);
+  }
+  #filter-body summary::after { transition: rotate .22s var(--ease); }
+  #filter-body details[open] summary::after { content: "+"; rotate: 45deg; }
+  #choice-groups button { transition: color .18s, border-color .18s; }
+  .catalog-color-swatch, .favorite, .primary, .quick-add, .choice-row, .filter {
+    transition: scale .16s var(--ease), background-color .18s, color .18s, border-color .18s;
+  }
+  :is(.primary, .favorite, .quick-add, .filter, .choice-row):active,
+  .catalog-color-option:active .catalog-color-swatch { scale: .96; }
+  .favorite svg, .quick-add svg { transform-origin: center; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .product-media img { transition: scale .35s var(--ease); }
+  .product-link:is(:hover, :focus-visible) .product-media img { scale: 1.065; }
+}
